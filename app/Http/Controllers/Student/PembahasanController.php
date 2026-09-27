@@ -17,8 +17,13 @@ class PembahasanController extends Controller
         $subjectId = $request->get('subject_id');
         $filter    = $request->get('filter', 'semua'); // semua | salah | benar
 
-        // Ambil semua soal yang pernah dikerjakan user
+        // Ambil semua soal yang pernah dikerjakan user.
+        // Akun kolektif: hanya attempt peserta di browser ini.
         $attempts = UserTryoutAttempt::where('user_id', $user->id)
+            ->when($user->isCollective(), fn ($q) => $q->whereIn(
+                'id',
+                (array) $request->session()->get(UserTryoutAttempt::COLLECTIVE_SESSION_ATTEMPTS, [])
+            ))
             ->whereNotNull('submitted_at')
             ->with('tryout.questions.subject')
             ->get();

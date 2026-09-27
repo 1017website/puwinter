@@ -15,6 +15,11 @@ use Illuminate\View\View;
 
 class TryoutController extends Controller
 {
+    // Akun kolektif: attempt yang sedang dikerjakan per tryout di browser ini
+    // (tryout_id => attempt_id) dan nama peserta terakhir untuk prefill form.
+    private const COLLECTIVE_SESSION_ACTIVE = 'collective_tryout.active';
+    private const COLLECTIVE_SESSION_NAME   = 'collective_tryout.participant_name';
+
     // Daftar tryout
     public function index(Request $request): View
     {
@@ -83,6 +88,20 @@ class TryoutController extends Controller
                 ->with('error', 'Daftar ke program terkait terlebih dahulu untuk membuka tryout ini.');
         }
 
+        // Akun kolektif: tiap peserta punya attempt sendiri (per browser).
+        if ($request->user()->isCollective()) {
+            $attempt = $this->activeCollectiveAttempt($request, $tryout);
+
+            if ($attempt) {
+                return view('student.tryout.exam', compact('tryout', 'attempt'));
+            }
+
+            return view('student.tryout.participant', [
+                'tryout'          => $tryout,
+                'participantName' => $request->session()->get(self::COLLECTIVE_SESSION_NAME),
+            ]);
+        }
+
         // Cek apakah ada attempt yang belum selesai
         $existingAttempt = UserTryoutAttempt::where('user_id', $request->user()->id)
             ->where('tryout_id', $tryout->id)
@@ -105,6 +124,59 @@ class TryoutController extends Controller
         ]);
 
         return view('student.tryout.exam', compact('tryout', 'attempt'));
+    }
+
+    // Akun kolektif: peserta mengisi nama lalu attempt baru dibuat untuknya
+    public function storeParticipant(Request $request, int $id): RedirectResponse
+    {
+        $user   = $request->user();
+        $tryout = Tryout::published()->findOrFail($id);
+
+        abort_unless($user->isCollective(), 404);
+
+        if (!$tryout->isAccessibleBy($user)) {
+            return redirect()->route('student.tryout.index')
+                ->with('error', 'Tryout ini tidak tersedia untuk akun ini.');
+        }
+
+        $data = $request->validate([
+            'participant_name' => ['required', 'string', 'max:100'],
+        ], [
+            'participant_name.required' => 'Nama peserta wajib diisi.',
+        ]);
+
+        // Peserta di browser ini masih punya tryout yang belum selesai -> lanjutkan saja.
+        if (!$this->activeCollectiveAttempt($request, $tryout)) {
+            $name = trim(preg_replace('/\s+/', ' ', $data['participant_name']));
+
+            $attempt = UserTryoutAttempt::create([
+                'user_id'          => $user->id,
+                'tryout_id'        => $tryout->id,
+                'participant_name' => $name,
+                'started_at'       => now(),
+            ]);
+
+            $request->session()->put(self::COLLECTIVE_SESSION_ACTIVE.'.'.$tryout->id, $attempt->id);
+            $request->session()->push(UserTryoutAttempt::COLLECTIVE_SESSION_ATTEMPTS, $attempt->id);
+            $request->session()->put(self::COLLECTIVE_SESSION_NAME, $name);
+        }
+
+        return redirect()->route('student.tryout.start', $tryout->id);
+    }
+
+    private function activeCollectiveAttempt(Request $request, Tryout $tryout): ?UserTryoutAttempt
+    {
+        $attemptId = $request->session()->get(self::COLLECTIVE_SESSION_ACTIVE.'.'.$tryout->id);
+
+        if (!$attemptId) {
+            return null;
+        }
+
+        return UserTryoutAttempt::where('id', $attemptId)
+            ->where('user_id', $request->user()->id)
+            ->where('tryout_id', $tryout->id)
+            ->whereNull('submitted_at')
+            ->first();
     }
 
     // Submit jawaban
@@ -242,15 +314,21 @@ class TryoutController extends Controller
             'score' => $displayScore,
         ]);
 
-        // Update leaderboard (skor mengikuti mode aktif)
-        $this->updateLeaderboard($request->user()->id, $tryout->subject_id, $displayScore);
+        // Update leaderboard (skor mengikuti mode aktif).
+        // Akun kolektif dipakai banyak orang, jadi tidak ikut leaderboard.
+        if ($request->user()->isCollective()) {
+            $request->session()->forget(self::COLLECTIVE_SESSION_ACTIVE.'.'.$tryout->id);
+        } else {
+            $this->updateLeaderboard($request->user()->id, $tryout->subject_id, $displayScore);
+        }
 
         // Notifikasi hasil tryout
         $skorLabel = $tryout->isIrt() ? "Skor IRT kamu {$displayScore}" : "Skor kamu {$displayScore}";
         Notification::notify(
             $request->user()->id,
             'tryout',
-            'Tryout selesai: ' . $tryout->title,
+            'Tryout selesai: ' . $tryout->title
+                . ($attempt->participant_name ? ' - ' . $attempt->participant_name : ''),
             "{$skorLabel} (benar {$correct}" . ($partial > 0 ? ", partial {$partial}" : "") . ", salah {$wrong}). Peringkat #{$rank}.",
             route('student.tryout.result', $attempt->id),
             'fa-clipboard-check'

@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Models\Notification;
 use App\Models\AppSetting;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Route admin akun kolektif hanya menerima user berstatus kolektif.
+        Route::bind('collectiveAccount', fn ($value) => User::where('is_collective', true)->findOrFail($value));
+
         // Arahkan link email verifikasi bawaan Laravel ke route token custom.
         //
         // Tanpa ini, event(new Registered($user)) memicu notifikasi VerifyEmail

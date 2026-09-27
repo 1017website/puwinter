@@ -63,7 +63,7 @@
                     <select name="plan_id" class="form-control">
                         <option value="">— Pilih Program —</option>
                         @foreach($plans as $pl)
-                        <option value="{{ $pl->id }}" {{ old('plan_id', $course->plan_id) == $pl->id ? 'selected' : '' }}>{{ $pl->name }}</option>
+                        <option value="{{ $pl->id }}" {{ old('plan_id', $course->plan_id) == $pl->id ? 'selected' : '' }}>{{ $pl->name }}{{ $pl->is_collective ? ' (Khusus Kolektif)' : '' }}</option>
                         @endforeach
                     </select>
                     <small style="color:#94a3b8; font-size:11px;">Kelas ini milik program mana.</small>

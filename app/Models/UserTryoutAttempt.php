@@ -7,8 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UserTryoutAttempt extends Model
 {
+    /**
+     * Session key akun kolektif: ID attempt yang dikerjakan peserta di browser ini
+     * (1 akun dipakai banyak orang, jadi pembahasan dibatasi per browser).
+     */
+    public const COLLECTIVE_SESSION_ATTEMPTS = 'collective_tryout.attempts';
+
     protected $fillable = [
-        'user_id', 'tryout_id', 'started_at', 'submitted_at',
+        'user_id', 'tryout_id', 'participant_name', 'started_at', 'submitted_at',
         'answers', 'score', 'correct_count', 'wrong_count',
         'empty_count', 'rank_at_submit', 'weighted_score', 'irt_score', 'tab_switch_count',
     ];

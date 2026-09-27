@@ -23,6 +23,7 @@ class ExtraClassController extends Controller
 
         $courses = Course::published()
             ->extraType()
+            ->withinProgramsOf($user)
             ->with(['subject', 'mentor'])
             ->withCount('enrollments')
             ->when($search, fn($q) => $q->where('title', 'like', "%{$search}%"))

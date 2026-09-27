@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockCollectiveAccount;
 use App\Http\Middleware\CheckPremiumAccess;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureStudentTryoutEnabled;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'premium' => CheckPremiumAccess::class,
             'feature.tryout' => EnsureStudentTryoutEnabled::class,
+            'not.collective' => BlockCollectiveAccount::class,
         ]);
 
         // Guest yang mengakses area staff diarahkan ke login staff,

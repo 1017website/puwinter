@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SubscriptionPlan extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'tier', 'grade_id', 'duration_months', 'start_date', 'end_date',
+        'name', 'slug', 'tier', 'is_collective', 'grade_id', 'duration_months', 'start_date', 'end_date',
         'quota', 'flyer_image', 'price', 'original_price',
         'is_popular', 'features', 'bonus', 'is_active', 'order',
     ];
@@ -19,6 +19,7 @@ class SubscriptionPlan extends Model
         'features'        => 'array',
         'is_popular'      => 'boolean',
         'is_active'       => 'boolean',
+        'is_collective'   => 'boolean',
         'duration_months' => 'integer',
         'grade_id'        => 'integer',
         'start_date'      => 'date',
@@ -36,6 +37,23 @@ class SubscriptionPlan extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true)->orderBy('order');
+    }
+
+    /**
+     * Program umum yang boleh tampil ke publik (landing page, upgrade, daftar program).
+     * Program khusus akun kolektif tidak pernah ditawarkan ke siswa biasa.
+     */
+    public function scopePublic($query)
+    {
+        return $query->where('is_collective', false);
+    }
+
+    /**
+     * Program khusus akun kolektif (didaftarkan oleh admin).
+     */
+    public function scopeCollective($query)
+    {
+        return $query->where('is_collective', true);
     }
 
     /**
@@ -253,5 +271,10 @@ class SubscriptionPlan extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'plan_id');
+    }
+
+    public function programEnrollments(): HasMany
+    {
+        return $this->hasMany(ProgramEnrollment::class, 'plan_id');
     }
 }

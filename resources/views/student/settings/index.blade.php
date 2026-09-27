@@ -102,6 +102,28 @@
     {{-- ===== KIRI: Form ===== --}}
     <div>
 
+        @if($user->isCollective())
+        {{-- Akun kolektif: data akun dikelola admin --}}
+        <div class="settings-section">
+            <div class="settings-section-title">
+                <i class="fas fa-users"></i> Akun Kolektif
+            </div>
+            <p style="font-size:13px; color:#475569; line-height:1.7; margin-bottom:16px;">
+                Akun ini dipakai bersama oleh banyak peserta dan dikelola oleh admin Puwinter.
+                Perubahan nama akun, data sekolah, maupun password hanya bisa dilakukan oleh admin.
+            </p>
+            <div class="settings-row">
+                <div class="settings-field">
+                    <span class="settings-label">Sekolah</span>
+                    <span style="font-size:13.5px; color:#1E293B;">{{ $user->school ?: '-' }}</span>
+                </div>
+                <div class="settings-field">
+                    <span class="settings-label">Kelas</span>
+                    <span style="font-size:13.5px; color:#1E293B;">{{ $user->grade()->value('name') ?? '-' }}</span>
+                </div>
+            </div>
+        </div>
+        @else
         {{-- Profil --}}
         <div class="settings-section">
             <div class="settings-section-title">
@@ -207,6 +229,7 @@
                 </button>
             </form>
         </div>
+        @endif
 
     </div>
 
@@ -232,7 +255,7 @@
                 </span>
             @endif
 
-            @if($user->grade)
+            @if($user->grade && !$user->isCollective())
                 <div style="margin-top:10px; font-size:12px; color:#64748B;">
                     <i class="fas fa-graduation-cap" style="margin-right:4px;"></i>{{ $user->grade }}
                 </div>
@@ -244,6 +267,28 @@
 
 
 
+        @if($user->isCollective())
+        {{-- Program khusus akun kolektif --}}
+        <div class="settings-section" style="margin-bottom:0;">
+            <div style="font-size:13px; font-weight:700; color:#1E293B; margin-bottom:14px;">
+                <i class="fas fa-layer-group" style="color:var(--primary); margin-right:6px;"></i>Program Khusus
+            </div>
+            @forelse($collectiveEnrollments as $enrollment)
+                @php $active = $user->is_active && $enrollment->isPaidActive(); @endphp
+                <div style="border:1px solid {{ $active ? '#6EE7B7' : '#FECACA' }}; background:{{ $active ? '#ECFDF5' : '#FEF2F2' }}; border-radius:10px; padding:12px; margin-bottom:10px;">
+                    <div style="font-size:12.5px; font-weight:700; color:#1E293B;">{{ $enrollment->plan->name ?? 'Program dihapus' }}</div>
+                    <div style="font-size:11px; color:{{ $active ? '#047857' : '#B91C1C' }}; margin-top:4px;">
+                        {{ $active ? 'Aktif' : 'Tidak aktif' }}
+                        @if($enrollment->paid_expires_at)
+                            &middot; s.d. {{ $enrollment->paid_expires_at->translatedFormat('d M Y') }}
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <p style="font-size:12px; color:#64748B;">Belum ada program. Hubungi admin Puwinter.</p>
+            @endforelse
+        </div>
+        @else
         {{-- Kode Affiliate --}}
         <div class="settings-section" style="margin-bottom:0;">
             <div style="font-size:13px; font-weight:700; color:#1E293B; margin-bottom:10px;">
@@ -311,6 +356,7 @@
                 </div>
             @endif
         </div>
+        @endif
 
     </div>
 

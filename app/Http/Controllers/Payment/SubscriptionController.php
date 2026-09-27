@@ -21,6 +21,7 @@ class SubscriptionController extends Controller
     public function index(Request $request): View
     {
         $plans = SubscriptionPlan::active()
+            ->public()
             ->with(['grade', 'grades'])
             ->forGrade($request->user()->grade_id)
             ->get();
@@ -47,6 +48,7 @@ class SubscriptionController extends Controller
     {
         $plan = SubscriptionPlan::where('slug', $slug)
             ->where('is_active', true)
+            ->public()
             ->firstOrFail();
 
         $user = $request->user();

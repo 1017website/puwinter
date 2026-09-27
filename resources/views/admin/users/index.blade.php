@@ -74,10 +74,17 @@
                         <span class="badge {{ match($user->role) { 'superadmin'=>'badge-danger','admin'=>'badge-warning','mentor'=>'badge-primary',default=>'badge-gray' } }}">
                             {{ ucfirst($user->role) }}
                         </span>
+                        @if($user->is_collective)
+                            <a href="{{ route('admin.collective-accounts.show', $user) }}" class="badge" style="background:#E0F2FE; color:#0369A1; text-decoration:none;" title="Akun kolektif">
+                                <i class="fas fa-users" style="font-size:9px;"></i> Kolektif
+                            </a>
+                        @endif
                     </td>
                     <td>
                         @if($user->subscriptions->isNotEmpty())
                             <span class="badge badge-success"><i class="fas fa-crown" style="font-size:9px;"></i> Premium</span>
+                        @elseif($user->is_collective && $user->is_active)
+                            <span class="badge badge-success"><i class="fas fa-users" style="font-size:9px;"></i> Kolektif</span>
                         @elseif($user->is_active)
                             <span class="badge badge-gray">Gratis</span>
                         @else

@@ -17,7 +17,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role',
+        'name', 'email', 'password', 'role', 'is_collective',
         'avatar', 'phone', 'phone_verified_at',
         'school', 'city', 'province', 'birth_date', 'grade', 'grade_id', 'grade_locked',
         'is_active', 'last_login_at', 'affiliate_code', 'referred_by_user_id', 'registration_code_id',
@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'last_login_at' => 'datetime',
         'birth_date' => 'date',
         'is_active' => 'boolean',
+        'is_collective' => 'boolean',
         'grade_locked' => 'boolean',
         'referred_by_user_id' => 'integer',
         'registration_code_id' => 'integer',
@@ -41,7 +42,8 @@ class User extends Authenticatable implements MustVerifyEmail
     protected static function booted(): void
     {
         static::creating(function (User $user) {
-            if (($user->role ?? 'student') === 'student' && empty($user->affiliate_code)) {
+            // Akun kolektif dipakai banyak orang, jadi tidak diberi kode affiliate.
+            if (($user->role ?? 'student') === 'student' && ! $user->is_collective && empty($user->affiliate_code)) {
                 $user->affiliate_code = static::generateUniqueAffiliateCode($user->name ?: 'PW');
             }
         });
@@ -95,6 +97,34 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'student';
     }
 
+    /**
+     * Akun kolektif: 1 akun siswa dipakai banyak orang (mis. 1 kelas di sekolah),
+     * dibuat oleh admin dan hanya bisa mengakses program khususnya.
+     */
+    public function isCollective(): bool
+    {
+        return $this->role === 'student' && (bool) $this->is_collective;
+    }
+
+    /**
+     * ID program yang sedang berlaku untuk akun kolektif (berbayar & belum kedaluwarsa).
+     * Akun kolektif yang dinonaktifkan admin dianggap tidak punya program.
+     */
+    public function activeCollectivePlanIds(): array
+    {
+        // is_active null = default kolom (aktif) yang belum dimuat ulang dari DB.
+        if (! $this->isCollective() || $this->is_active === false) {
+            return [];
+        }
+
+        return $this->loadMissing('programEnrollments')->programEnrollments
+            ->filter(fn (ProgramEnrollment $enrollment) => $enrollment->isPaidActive())
+            ->pluck('plan_id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
     // -------------------------------------------------------------------------
     // Premium Helpers
     // -------------------------------------------------------------------------
@@ -104,6 +134,11 @@ class User extends Authenticatable implements MustVerifyEmail
         // superadmin, admin, mentor selalu dianggap premium
         if (in_array($this->role, ['superadmin', 'admin', 'mentor'])) {
             return true;
+        }
+
+        // Akun kolektif: premium selama program khususnya masih berlaku.
+        if ($this->isCollective()) {
+            return $this->activeCollectivePlanIds() !== [];
         }
 
         return $this->activeSubscription() !== null;
@@ -126,6 +161,16 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         if (in_array($this->role, ['superadmin', 'admin', 'mentor'])) {
             return 'exclusive';
+        }
+        if ($this->isCollective()) {
+            $planIds = $this->activeCollectivePlanIds();
+            if ($planIds === []) {
+                return null;
+            }
+
+            return SubscriptionPlan::whereIn('id', $planIds)->where('tier', 'exclusive')->exists()
+                ? 'exclusive'
+                : 'regular';
         }
         $sub = $this->activeSubscription();
 
@@ -185,6 +230,7 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * Aturan:
      * - Staff: selalu boleh.
+     * - Akun kolektif: hanya konten dari program khususnya yang masih berlaku.
      * - Konten tanpa plan_id: terbuka untuk umum (mengikuti aturan lama).
      * - Harus terdaftar di program-nya.
      * - access_tier 'free'/'both' : cukup terdaftar (free atau paid).
@@ -194,6 +240,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         if (in_array($this->role, ['superadmin', 'admin', 'mentor'])) {
             return true;
+        }
+        if ($this->isCollective()) {
+            return $planId !== null && in_array((int) $planId, $this->activeCollectivePlanIds(), true);
         }
         if ($planId === null) {
             return true;

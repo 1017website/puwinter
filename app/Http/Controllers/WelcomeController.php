@@ -21,7 +21,7 @@ class WelcomeController extends Controller
         }
 
         // Program dari DB
-        $plans = SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = SubscriptionPlan::active()->public()->orderBy('order')->get();
 
         // Stats platform dari DB
         $stats = [
@@ -44,7 +44,7 @@ class WelcomeController extends Controller
         }
 
         // Program dari DB
-        $plans = SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = SubscriptionPlan::active()->public()->orderBy('order')->get();
 
         // Stats platform dari DB
         $stats = [
@@ -66,7 +66,7 @@ class WelcomeController extends Controller
         }
 
         // Program dari DB
-        $plans = SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = SubscriptionPlan::active()->public()->orderBy('order')->get();
 
         // Stats platform dari DB
         $stats = [

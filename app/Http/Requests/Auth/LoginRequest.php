@@ -68,6 +68,17 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Akun kolektif yang dinonaktifkan admin tidak bisa dipakai lagi.
+        if (Auth::user()->isCollective() && ! Auth::user()->is_active) {
+            Auth::guard('web')->logout();
+            $this->session()->invalidate();
+            $this->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun kolektif ini sedang dinonaktifkan. Hubungi admin Puwinter.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

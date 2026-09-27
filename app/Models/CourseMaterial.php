@@ -30,7 +30,8 @@ class CourseMaterial extends Model
 
         $course = $this->module?->course;
         if (!$course) {
-            return true; // materi lepas tanpa course = umum
+            // materi lepas tanpa course = umum (akun kolektif hanya konten programnya)
+            return !$user->isCollective();
         }
 
         $tier = $this->access_tier ?: ($course->access_tier ?? 'both');

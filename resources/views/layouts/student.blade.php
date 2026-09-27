@@ -1057,6 +1057,8 @@
             </a>
         </div>
 
+        @php $isCollectiveAccount = auth()->user()?->isCollective() ?? false; @endphp
+
         {{-- Nav --}}
         <nav class="sidebar-nav">
             <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
@@ -1099,10 +1101,12 @@
             <a href="{{ route('student.pembahasan.index') }}" class="nav-item {{ request()->routeIs('student.pembahasan.*') ? 'active' : '' }}">
                 <i class="fas fa-lightbulb"></i> Pembahasan
             </a>
+            @unless($isCollectiveAccount)
             <a href="{{ route('student.leaderboard.index') }}"
                 class="nav-item {{ request()->routeIs('student.leaderboard.*') ? 'active' : '' }}">
                 <i class="fas fa-chart-bar"></i> Leaderboard
             </a>
+            @endunless
             <a href="{{ route('student.history.index') }}"
                 class="nav-item {{ request()->routeIs('student.history.*') ? 'active' : '' }}">
                 <i class="fas fa-clock-rotate-left"></i> Riwayat
@@ -1111,17 +1115,19 @@
                 class="nav-item {{ request()->routeIs('student.achievement.*') ? 'active' : '' }}">
                 <i class="fas fa-trophy"></i> Pencapaian
             </a>
+            @unless($isCollectiveAccount)
             <a href="{{ route('student.grade-change.index') }}" class="nav-item {{ request()->routeIs('student.grade-change.*') ? 'active' : '' }}">
                 <i class="fas fa-people-arrows"></i> Pindah Kelas
             </a>
+            @endunless
             <a href="{{ route('student.settings.index') }}" class="nav-item {{ request()->routeIs('student.settings.*') ? 'active' : '' }}">
                 <i class="fas fa-gear"></i> Pengaturan
             </a>
         </nav>
 
-        {{-- Premium block (hanya untuk non-premium) --}}
+        {{-- Premium block (hanya untuk non-premium; akun kolektif dikelola admin) --}}
         @auth
-            @if(!auth()->user()->isPremium())
+            @if(!auth()->user()->isPremium() && !$isCollectiveAccount)
                 <div class="sidebar-premium">
                     <div class="badge-crown">👑</div>
                     <div class="upgrade-title">Upgrade ke Premium</div>
@@ -1155,7 +1161,12 @@
 
             <div class="topbar-greeting">
                 <h1>Halo, {{ auth()->user()->name ?? 'Pelajar' }}! 👋</h1>
-                <p>{{ $subtitle ?? 'Semangat belajar hari ini!' }}</p>
+                <p>
+                    @if($isCollectiveAccount)
+                        <span class="badge" style="background:#EDE9FE; color:#6D28D9; font-size:10.5px; padding:1px 7px; margin-right:4px;"><i class="fas fa-users"></i> Akun Kolektif</span>
+                    @endif
+                    {{ $subtitle ?? 'Semangat belajar hari ini!' }}
+                </p>
             </div>
 
             <div class="topbar-search">
@@ -1194,12 +1205,14 @@
                     {{-- Dropdown --}}
                     <div x-show="open" @click.outside="open = false"
                         style="position:absolute; right:0; top:calc(100% + 8px); background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.1); min-width:180px; z-index:999; overflow:hidden;">
+                        @unless($isCollectiveAccount)
                         <a href="{{ route('profile.edit') }}"
                             style="display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13px; color:var(--text-main); text-decoration:none; transition:background 0.1s;"
                             onmouseover="this.style.background='#F8FAFC'"
                             onmouseout="this.style.background='transparent'">
                             <i class="fas fa-user" style="width:16px; color:var(--text-muted);"></i> Profil Saya
                         </a>
+                        @endunless
                         <a href="{{ route('student.settings.index') }}"
                             style="display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13px; color:var(--text-main); text-decoration:none; transition:background 0.1s;"
                             onmouseover="this.style.background='#F8FAFC'"

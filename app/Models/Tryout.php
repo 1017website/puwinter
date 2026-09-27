@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByProgram;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Tryout extends Model
 {
-    use SoftDeletes;
+    use FiltersByProgram, SoftDeletes;
 
     protected $fillable = [
         'title', 'slug', 'subject_id', 'grade', 'grade_id', 'plan_id', 'access_tier', 'description',
@@ -53,6 +54,8 @@ class Tryout extends Model
 
     public function scopeForUser($query, $user)
     {
+        $query->withinProgramsOf($user);
+
         if (!$user || in_array($user->role, ['superadmin', 'admin', 'mentor'])) {
             return $query;
         }

@@ -65,6 +65,7 @@ class DashboardController extends Controller
         // Rekomendasi kelas: published, belum dienroll user, max 4
         $enrolledCourseIds = $user->enrollments()->pluck('course_id');
         $recommendedCourses = Course::published()
+            ->withinProgramsOf($user)
             ->whereNotIn('id', $enrolledCourseIds)
             ->with(['subject', 'mentor'])
             ->withCount('enrollments')

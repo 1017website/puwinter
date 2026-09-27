@@ -5,13 +5,20 @@
 
 @section('content')
 
+@php $isCollectiveAccount = auth()->user()->isCollective(); @endphp
+
 <div style="margin-bottom:24px;">
     <h2 style="font-size:22px; font-weight:800;">Program Belajar</h2>
     <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">
-        Daftar gratis ke program mana pun. Untuk akses penuh (kelas online, materi premium, tryout berbayar), upgrade ke berbayar.
+        @if($isCollectiveAccount)
+            Program khusus yang didaftarkan admin Puwinter untuk akun kolektif ini.
+        @else
+            Daftar gratis ke program mana pun. Untuk akses penuh (kelas online, materi premium, tryout berbayar), upgrade ke berbayar.
+        @endif
     </p>
 </div>
 
+@unless($isCollectiveAccount)
 <div class="card" style="margin-bottom:20px; border:1px solid #BFDBFE; background:linear-gradient(135deg,#EFF6FF,#F8FAFC);">
     <div style="display:flex; align-items:flex-start; gap:14px;">
         <div style="width:42px; height:42px; border-radius:12px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
@@ -28,6 +35,7 @@
         </div>
     </div>
 </div>
+@endunless
 
 @if(session('success'))
 <div class="card" style="border-left:4px solid var(--success); margin-bottom:16px; color:#065F46;">{{ session('success') }}</div>
@@ -53,7 +61,11 @@
         <div>
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
                 <h3 style="font-size:16px; font-weight:800; line-height:1.3;">{{ $plan->name }}</h3>
-                @if($isPaid)
+                @if($isCollectiveAccount)
+                    <span class="badge" style="background:{{ $isPaid ? '#D1FAE5' : '#FEE2E2' }}; color:{{ $isPaid ? '#065F46' : '#991B1B' }}; flex-shrink:0;">
+                        {{ $isPaid ? 'Aktif' : 'Berakhir' }}
+                    </span>
+                @elseif($isPaid)
                     <span class="badge" style="background:#D1FAE5; color:#065F46; flex-shrink:0;">Berbayar</span>
                 @elseif($enr)
                     <span class="badge" style="background:#DBEAFE; color:#1E40AF; flex-shrink:0;">Terdaftar</span>
@@ -63,15 +75,21 @@
             @if($plan->periodLabel())
             <div style="font-size:12px; color:var(--text-muted); margin-top:4px;"><i class="far fa-calendar-alt"></i> {{ $plan->periodLabel() }}</div>
             @endif
+            @if($isCollectiveAccount)
+                @if($enr?->paid_expires_at)
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;"><i class="fas fa-hourglass-half"></i> Akses s.d. {{ $enr->paid_expires_at->translatedFormat('d M Y') }}</div>
+                @endif
+            @else
             <div style="font-size:20px; font-weight:800; color:var(--primary); margin-top:6px;">
                 Rp {{ number_format($plan->price, 0, ',', '.') }}
             </div>
+            @endif
             @if($plan->bonus)
             <div style="font-size:12px; color:var(--text-muted);">
                 {{ $plan->bonus }}
             </div>
             @endif
-            @if(!is_null($plan->quota))
+            @if(!is_null($plan->quota) && !$isCollectiveAccount)
             <div style="font-size:12px; font-weight:600; margin-top:6px; color:{{ $plan->isQuotaFull() ? '#EF4444' : 'var(--success)' }};">
                 @if($plan->isQuotaFull())<i class="fas fa-circle-xmark"></i> Kuota penuh
                 @else<i class="fas fa-user-check"></i> Sisa kuota: {{ $plan->remainingQuota() }}/{{ $plan->quota }}@endif
@@ -106,7 +124,7 @@
     </div>
     @empty
     <div class="card" style="grid-column:1/-1; text-align:center; padding:40px; color:var(--text-muted);">
-        Belum ada program tersedia untuk kelasmu saat ini.
+        {{ $isCollectiveAccount ? 'Belum ada program untuk akun ini. Hubungi admin Puwinter.' : 'Belum ada program tersedia untuk kelasmu saat ini.' }}
     </div>
     @endforelse
 </div>

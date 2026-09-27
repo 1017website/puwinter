@@ -448,6 +448,9 @@
             <a href="{{ route('admin.users.index') }}" class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                 <i class="fas fa-users"></i> User
             </a>
+            <a href="{{ route('admin.collective-accounts.index') }}" class="nav-item {{ request()->routeIs('admin.collective-accounts.*') ? 'active' : '' }}">
+                <i class="fas fa-people-group"></i> Akun Kolektif
+            </a>
             <a href="{{ route('admin.registration-codes.index') }}" class="nav-item {{ request()->routeIs('admin.registration-codes.*') ? 'active' : '' }}">
                 <i class="fas fa-ticket"></i> Kode Pendaftar
             </a>

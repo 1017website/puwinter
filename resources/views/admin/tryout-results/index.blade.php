@@ -49,7 +49,10 @@
     <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
         <div>
             <div style="font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px;">Skor tertinggi pada filter ini</div>
-            <div style="font-size:15px; font-weight:800; color:var(--text);">{{ $topAttempt->user->name ?? '-' }}</div>
+            <div style="font-size:15px; font-weight:800; color:var(--text);">{{ $topAttempt->participant_name ?: ($topAttempt->user->name ?? '-') }}</div>
+            @if($topAttempt->participant_name)
+                <div style="font-size:12px; color:var(--muted);">via akun kolektif {{ $topAttempt->user->name ?? '-' }}</div>
+            @endif
             <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ $topAttempt->tryout->title ?? '-' }}</div>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
@@ -150,7 +153,12 @@
                 @endphp
                 <tr>
                     <td>
-                        <div style="font-weight:700;">{{ $attempt->user->name ?? '-' }}</div>
+                        @if($attempt->participant_name)
+                            <div style="font-weight:700;">{{ $attempt->participant_name }}</div>
+                            <div style="font-size:11px; color:var(--muted);"><i class="fas fa-users" style="font-size:9px;"></i> {{ $attempt->user->name ?? '-' }}</div>
+                        @else
+                            <div style="font-weight:700;">{{ $attempt->user->name ?? '-' }}</div>
+                        @endif
                         <div style="font-size:11px; color:var(--muted);">{{ $attempt->user->email ?? '-' }}</div>
                         @php $studentGrade = ($attempt->user?->relationLoaded('grade') ? $attempt->user->getRelation('grade') : null); @endphp
                         @if($studentGrade)

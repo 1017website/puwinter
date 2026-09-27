@@ -24,7 +24,12 @@
         <div style="flex:1; min-width:240px;">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <h2 style="font-size:20px; font-weight:800;">{{ $plan->name }}</h2>
-                @if($isPaid)
+                @if($plan->is_collective)
+                    <span class="badge" style="background:#EDE9FE; color:#6D28D9;"><i class="fas fa-users"></i> Program Khusus</span>
+                    <span class="badge" style="background:{{ $isPaid ? '#D1FAE5' : '#FEE2E2' }}; color:{{ $isPaid ? '#065F46' : '#991B1B' }};">
+                        {{ $isPaid ? 'Status: Aktif' : 'Status: Berakhir' }}
+                    </span>
+                @elseif($isPaid)
                     <span class="badge" style="background:#D1FAE5; color:#065F46;">Status: Berbayar</span>
                 @elseif($isEnrolled)
                     <span class="badge" style="background:#DBEAFE; color:#1E40AF;">Status: Gratis</span>
@@ -41,8 +46,17 @@
             </p>
         </div>
         <div style="text-align:right;">
+            @if($plan->is_collective)
+                @if($enrollment?->paid_expires_at)
+                <div style="font-size:12px; color:var(--text-muted);">Akses berlaku sampai</div>
+                <div style="font-size:16px; font-weight:800; color:var(--primary);">{{ $enrollment->paid_expires_at->translatedFormat('d M Y') }}</div>
+                @endif
+            @else
             <div style="font-size:24px; font-weight:800; color:var(--primary);">Rp {{ number_format($plan->price, 0, ',', '.') }}</div>
-            @if(!$isEnrolled)
+            @endif
+            @if($plan->is_collective)
+                {{-- Program khusus kolektif dikelola admin: tanpa daftar/upgrade. --}}
+            @elseif(!$isEnrolled)
                 <form method="POST" action="{{ route('student.program.enroll', $plan->id) }}" style="margin-top:10px;">
                     @csrf
                     <button class="btn btn-outline"><i class="fas fa-plus"></i> Daftar Gratis</button>
@@ -63,16 +77,24 @@
         </div>
     </div>
 
-    @if($isEnrolled && !$isPaid)
+    @if($plan->is_collective && !$isPaid)
+    <div style="margin-top:14px; background:#FEE2E2; border:1px solid #FCA5A5; border-radius:8px; padding:12px 14px; font-size:13px; color:#991B1B;">
+        <i class="fas fa-info-circle"></i> Masa akses program ini sudah berakhir. Hubungi admin Puwinter untuk perpanjangan.
+    </div>
+    @elseif($isEnrolled && !$isPaid)
     <div style="margin-top:14px; background:#FEF3C7; border:1px solid #FCD34D; border-radius:8px; padding:12px 14px; font-size:13px; color:#92400E;">
         <i class="fas fa-info-circle"></i> Kamu terdaftar gratis. Beberapa konten (ditandai <strong>Berbayar</strong>) hanya bisa diakses setelah upgrade.
     </div>
     @endif
 </div>
 
-{{-- Helper badge tier --}}
+{{-- Helper badge tier (program kolektif: semua konten terbuka, tanpa badge) --}}
 @php
-    $tierBadge = function ($tier) {
+    $tierBadge = function ($tier) use ($plan) {
+        if ($plan->is_collective) {
+            return '';
+        }
+
         return $tier === 'paid'
             ? '<span class="badge" style="background:#FEE2E2;color:#991B1B;">Berbayar</span>'
             : '<span class="badge" style="background:#D1FAE5;color:#065F46;">Gratis</span>';

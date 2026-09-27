@@ -30,6 +30,15 @@ class ProgramEnrollment extends Model
         return $query->where('status', self::STATUS_PAID);
     }
 
+    /**
+     * Berbayar dan belum kedaluwarsa (padanan query dari isPaidActive()).
+     */
+    public function scopePaidActive($query)
+    {
+        return $query->where('status', self::STATUS_PAID)
+            ->where(fn ($q) => $q->whereNull('paid_expires_at')->orWhere('paid_expires_at', '>', now()));
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

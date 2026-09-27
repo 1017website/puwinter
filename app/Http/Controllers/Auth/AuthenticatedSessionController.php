@@ -58,12 +58,13 @@ class AuthenticatedSessionController extends Controller
      * Paksa 1 akun hanya aktif di 1 device/session.
      * Saat user login dari device baru, session lama milik user yang sama dihapus
      * dari tabel sessions sehingga device lama otomatis ter-logout pada request berikutnya.
+     * Pengecualian: akun kolektif memang dipakai banyak orang sekaligus.
      */
     private function invalidateOtherSessions(Request $request): void
     {
         $user = $request->user();
 
-        if (!$user || config('session.driver') !== 'database') {
+        if (!$user || $user->isCollective() || config('session.driver') !== 'database') {
             return;
         }
 

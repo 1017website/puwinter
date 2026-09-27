@@ -20,9 +20,13 @@ class MateriPdfController extends Controller
 
         $savedIds = $user->savedMaterials()->pluck('material_id');
 
+        // Materi dari program yang boleh dilihat user (akun kolektif: hanya programnya).
+        $withinPrograms = fn ($q) => $q->whereHas('module.course', fn ($course) => $course->withinProgramsOf($user));
+
         $query = CourseMaterial::with(['module.course.subject'])
             ->where('type', 'pdf')
             ->where('is_locked', false) // hanya yang bisa diakses
+            ->where($withinPrograms)
             ->when($subjectId, fn($q) => $q->whereHas('module.course', fn($q2) => $q2->where('subject_id', $subjectId)))
             ->when($filter === 'disimpan', fn($q) => $q->whereIn('id', $savedIds))
             ->when(!$user->isPremium(), fn($q) => $q->where('is_premium', false))
@@ -32,6 +36,7 @@ class MateriPdfController extends Controller
         if ($user->isPremium()) {
             $query = CourseMaterial::with(['module.course.subject'])
                 ->where('type', 'pdf')
+                ->where($withinPrograms)
                 ->when($subjectId, fn($q) => $q->whereHas('module.course', fn($q2) => $q2->where('subject_id', $subjectId)))
                 ->when($filter === 'disimpan', fn($q) => $q->whereIn('id', $savedIds))
                 ->orderBy('created_at', 'desc');

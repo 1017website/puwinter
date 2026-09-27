@@ -26,7 +26,8 @@ class TryoutResultController extends Controller
                     $userQuery->where('name', 'like', "%{$keyword}%")
                         ->orWhere('email', 'like', "%{$keyword}%")
                         ->orWhere('school', 'like', "%{$keyword}%");
-                })->orWhereHas('tryout', function ($tryoutQuery) use ($keyword) {
+                })->orWhere('participant_name', 'like', "%{$keyword}%")
+                ->orWhereHas('tryout', function ($tryoutQuery) use ($keyword) {
                     $tryoutQuery->where('title', 'like', "%{$keyword}%")
                         ->orWhere('series', 'like', "%{$keyword}%");
                 });

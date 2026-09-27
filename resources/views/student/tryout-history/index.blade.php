@@ -42,11 +42,22 @@
 
 {{-- Daftar riwayat --}}
 <div class="card">
+    @if($isCollective)
+    <form method="GET" style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+        <input type="search" name="peserta" value="{{ $participant }}" class="form-control" style="flex:1; min-width:200px;"
+               placeholder="Cari nama peserta...">
+        <button type="submit" class="btn btn-outline"><i class="fas fa-search"></i> Cari</button>
+    </form>
+    @endif
+
     @if($attempts->count() > 0)
     <div class="student-table-scroll" style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
             <thead>
                 <tr style="text-align:left; color:var(--text-muted); border-bottom:1.5px solid var(--border);">
+                    @if($isCollective)
+                    <th style="padding:12px 10px; font-weight:600;">Peserta</th>
+                    @endif
                     <th style="padding:12px 10px; font-weight:600;">Tryout</th>
                     <th style="padding:12px 10px; font-weight:600;">Mapel</th>
                     <th style="padding:12px 10px; font-weight:600; text-align:center;">Skor</th>
@@ -59,6 +70,11 @@
             <tbody>
                 @foreach($attempts as $a)
                 <tr style="border-bottom:1px solid var(--border);">
+                    @if($isCollective)
+                    <td style="padding:12px 10px; font-weight:700; color:var(--text-main);">
+                        {{ $a->participant_name ?: '-' }}
+                    </td>
+                    @endif
                     <td style="padding:12px 10px; font-weight:600; color:var(--text-main);">
                         {{ $a->tryout->title ?? 'Tryout dihapus' }}
                     </td>
@@ -103,7 +119,7 @@
     @else
     <div style="text-align:center; padding:50px 20px; color:var(--text-muted);">
         <i class="fas fa-clipboard-list" style="font-size:42px; opacity:0.3; margin-bottom:14px; display:block;"></i>
-        <p style="font-weight:600; margin-bottom:6px;">Belum ada riwayat tryout</p>
+        <p style="font-weight:600; margin-bottom:6px;">{{ $participant !== '' ? 'Tidak ada hasil untuk peserta "'.$participant.'"' : 'Belum ada riwayat tryout' }}</p>
         <p style="font-size:13px;">Yuk kerjakan tryout pertamamu untuk melihat hasilnya di sini.</p>
         <a href="{{ route('student.tryout.index') }}" class="btn btn-primary" style="margin-top:16px;">
             <i class="fas fa-bullseye"></i> Mulai Tryout

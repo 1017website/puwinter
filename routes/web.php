@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CollectiveAccountController as AdminCollectiveAccount;
 use App\Http\Controllers\Admin\CourseController as AdminCourse;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
 use App\Http\Controllers\Admin\DemoVideoController as AdminDemoVideo;
@@ -53,9 +54,12 @@ Route::get('/index3', [WelcomeController::class, 'index3'])->middleware(TrackFro
 // ============================================================================
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Akun kolektif dipakai banyak orang: profil & hapus akun hanya lewat admin.
+    Route::middleware('not.collective')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    });
 
     // Jalur perawatan sistem khusus superadmin (untuk migrate via browser di
     // shared hosting tanpa terminal). Tidak memakai 'verified' agar tetap bisa
@@ -96,7 +100,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('program')->name('student.program.')->group(function () {
         Route::get('/', [ProgramController::class, 'index'])->name('index');
         Route::get('/{planId}', [ProgramController::class, 'show'])->name('show');
-        Route::post('/{planId}/daftar', [ProgramController::class, 'enroll'])->name('enroll');
+        Route::post('/{planId}/daftar', [ProgramController::class, 'enroll'])->middleware('not.collective')->name('enroll');
     });
 
     // Kelas Saya
@@ -127,6 +131,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [TryoutController::class, 'index'])->name('index');
         Route::get('/riwayat', [TryoutHistoryController::class, 'index'])->name('history');
         Route::get('/{id}/mulai', [TryoutController::class, 'start'])->name('start');
+        // Akun kolektif: tiap peserta mengisi nama sebelum mulai.
+        Route::post('/{id}/peserta', [TryoutController::class, 'storeParticipant'])->name('participant');
         Route::post('/attempt/{attemptId}/submit', [TryoutController::class, 'submit'])->name('submit');
         Route::get('/attempt/{attemptId}/hasil', [TryoutController::class, 'result'])->name('result');
     });
@@ -165,7 +171,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/pembahasan', [PembahasanController::class, 'index'])->name('student.pembahasan.index');
 
     // Pindah Kelas (request ke admin)
-    Route::prefix('pindah-kelas')->name('student.grade-change.')->group(function () {
+    Route::middleware('not.collective')->prefix('pindah-kelas')->name('student.grade-change.')->group(function () {
         Route::get('/', [GradeChangeController::class, 'index'])->name('index');
         Route::post('/', [GradeChangeController::class, 'store'])->name('store');
     });
@@ -173,12 +179,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Pengaturan Siswa
     Route::prefix('pengaturan')->name('student.settings.')->group(function () {
         Route::get('/', [StudentSettings::class, 'index'])->name('index');
-        Route::post('/profil', [StudentSettings::class, 'updateProfile'])->name('profile');
-        Route::post('/password', [StudentSettings::class, 'updatePassword'])->name('password');
+        Route::post('/profil', [StudentSettings::class, 'updateProfile'])->middleware('not.collective')->name('profile');
+        Route::post('/password', [StudentSettings::class, 'updatePassword'])->middleware('not.collective')->name('password');
     });
 
     // Upgrade Premium (transfer manual)
-    Route::prefix('upgrade')->name('upgrade.')->group(function () {
+    Route::middleware('not.collective')->prefix('upgrade')->name('upgrade.')->group(function () {
         Route::get('/', [SubscriptionController::class, 'index'])->name('index');
         Route::post('/checkout/{slug}', [SubscriptionController::class, 'checkout'])->name('checkout');
         Route::get('/instruksi/{id}', [SubscriptionController::class, 'instruction'])->name('instruction');
@@ -302,6 +308,17 @@ Route::middleware(['auth', 'verified', 'role:admin,superadmin'])
 
         // Analitik kunjungan landing page
         Route::get('/visitors', [AdminVisitor::class, 'index'])->name('visitors.index');
+
+        // Akun kolektif: 1 akun dipakai banyak orang (mis. 1 kelas di sekolah)
+        Route::prefix('collective-accounts')->name('collective-accounts.')->group(function () {
+            Route::get('/', [AdminCollectiveAccount::class, 'index'])->name('index');
+            Route::get('/create', [AdminCollectiveAccount::class, 'create'])->name('create');
+            Route::post('/', [AdminCollectiveAccount::class, 'store'])->name('store');
+            Route::get('/{collectiveAccount}', [AdminCollectiveAccount::class, 'show'])->name('show');
+            Route::get('/{collectiveAccount}/edit', [AdminCollectiveAccount::class, 'edit'])->name('edit');
+            Route::put('/{collectiveAccount}', [AdminCollectiveAccount::class, 'update'])->name('update');
+            Route::patch('/{collectiveAccount}/toggle-active', [AdminCollectiveAccount::class, 'toggleActive'])->name('toggle-active');
+        });
 
         // Kode khusus untuk mengelompokkan siswa saat registrasi
         Route::prefix('registration-codes')->name('registration-codes.')->group(function () {

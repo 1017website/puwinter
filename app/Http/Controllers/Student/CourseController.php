@@ -26,7 +26,7 @@ class CourseController extends Controller
         $query = Course::published()
             ->regularType()
             ->forUser($user)
-            ->with(['subject', 'mentor'])
+            ->with(['subject', 'mentor', 'plan'])
             ->withCount('enrollments')
             ->when($subjectId, fn($q) => $q->where('subject_id', $subjectId))
             ->when($type === 'gratis', function ($q) {

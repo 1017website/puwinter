@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByProgram;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Course extends Model
 {
-    use SoftDeletes;
+    use FiltersByProgram, SoftDeletes;
 
     protected $fillable = [
         'subject_id', 'grade', 'grade_id', 'course_type', 'plan_id', 'access_tier', 'mentor_id', 'title', 'slug', 'description',
@@ -50,9 +51,12 @@ class Course extends Model
      * - Kelas EXTRA: selalu tampil untuk semua (lintas kelas, tanpa premium).
      * - Kelas REGULAR: ikut aturan grade.
      * Admin/mentor lihat semua; student hanya grade-nya + konten tanpa grade.
+     * Program ikut dibatasi (akun kolektif vs siswa biasa) lewat withinProgramsOf().
      */
     public function scopeForUser($query, $user)
     {
+        $query->withinProgramsOf($user);
+
         if (!$user || in_array($user->role, ['superadmin', 'admin', 'mentor']) || empty($user->grade_id)) {
             return $query;
         }
@@ -122,6 +126,12 @@ class Course extends Model
             if ((int) $user->grade_id !== (int) $this->grade_id) {
                 return false;
             }
+        }
+
+        // Akun kolektif / program khusus kolektif: wajib lewat program,
+        // termasuk Extra Class.
+        if ($user->isCollective() || ($this->plan_id !== null && $this->plan?->is_collective)) {
+            return $user->canAccessContent($this->plan_id, $this->access_tier ?? 'both');
         }
 
         // Extra class: bebas (lintas program, tanpa premium)

@@ -19,7 +19,7 @@
             <i class="fas fa-arrow-left"></i> Kembali ke Hasil Tryout
         </a>
         <h2>Detail Hasil Tryout</h2>
-        <p>{{ $attempt->user->name ?? '-' }} — {{ $tryout->title }}</p>
+        <p>{{ $attempt->participant_name ? $attempt->participant_name . ' (' . ($attempt->user->name ?? '-') . ')' : ($attempt->user->name ?? '-') }} — {{ $tryout->title }}</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="{{ route('admin.tryouts.show', $tryout) }}" class="btn btn-outline">
@@ -273,6 +273,11 @@
                     <div style="font-size:12px; color:var(--muted);">{{ $attempt->user->email ?? '-' }}</div>
                 </div>
             </div>
+            @if($attempt->participant_name)
+                <div style="background:#E0F2FE; color:#0369A1; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:14px;">
+                    <i class="fas fa-users"></i> Akun kolektif &middot; Peserta: <strong>{{ $attempt->participant_name }}</strong>
+                </div>
+            @endif
             <div style="display:grid; gap:9px; font-size:13px;">
                 <div style="display:flex; justify-content:space-between; gap:12px;"><span style="color:var(--muted);">Kelas</span><strong>{{ $studentGrade->name ?? ($attempt->user?->getAttribute('grade') ? 'Kelas ' . $attempt->user->getAttribute('grade') : '-') }}</strong></div>
                 <div style="display:flex; justify-content:space-between; gap:12px;"><span style="color:var(--muted);">Sekolah</span><strong style="text-align:right;">{{ $attempt->user->school ?? '-' }}</strong></div>

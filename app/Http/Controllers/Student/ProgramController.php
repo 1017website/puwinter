@@ -17,6 +17,7 @@ class ProgramController extends Controller
 {
     /**
      * Daftar semua program (plan aktif) + status enrollment user.
+     * Akun kolektif hanya melihat program khusus yang didaftarkan admin.
      */
     public function index(Request $request): View
     {
@@ -24,7 +25,11 @@ class ProgramController extends Controller
 
         $programs = SubscriptionPlan::active()
             ->with(['grade', 'grades'])
-            ->forGrade($user->grade_id)
+            ->when(
+                $user->isCollective(),
+                fn ($query) => $query->whereIn('id', $user->programEnrollments()->select('plan_id')),
+                fn ($query) => $query->public()->forGrade($user->grade_id)
+            )
             ->orderBy('order')
             ->get();
 
@@ -42,7 +47,7 @@ class ProgramController extends Controller
     public function enroll(Request $request, int $planId): RedirectResponse
     {
         $user = $request->user();
-        $plan = SubscriptionPlan::active()->findOrFail($planId);
+        $plan = SubscriptionPlan::active()->public()->findOrFail($planId);
 
         if (! $plan->appliesToGrade($user->grade_id)) {
             return redirect()->route('student.program.index')
@@ -66,7 +71,11 @@ class ProgramController extends Controller
         $user = $request->user();
         $plan = SubscriptionPlan::active()->findOrFail($planId);
 
-        if (! $plan->appliesToGrade($user->grade_id)) {
+        // Program khusus kolektif hanya untuk akun yang didaftarkan admin,
+        // dan akun kolektif tidak bisa membuka program lain.
+        if ($plan->is_collective || $user->isCollective()) {
+            abort_unless($user->isEnrolledInProgram($plan->id), 404);
+        } elseif (! $plan->appliesToGrade($user->grade_id)) {
             abort(403, 'Program ini tidak tersedia untuk kelasmu.');
         }
 

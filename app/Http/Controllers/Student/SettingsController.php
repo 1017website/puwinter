@@ -13,12 +13,17 @@ class SettingsController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        if ($user->isStudent()) {
+        if ($user->isStudent() && ! $user->isCollective()) {
             $user->ensureAffiliateCode();
         }
         $activeSubscription = $user->activeSubscription();
 
-        return view('student.settings.index', compact('user', 'activeSubscription'));
+        // Akun kolektif: tampilkan program khusus yang didaftarkan admin.
+        $collectiveEnrollments = $user->isCollective()
+            ? $user->programEnrollments()->with('plan')->get()
+            : collect();
+
+        return view('student.settings.index', compact('user', 'activeSubscription', 'collectiveEnrollments'));
     }
 
     public function updateProfile(Request $request): RedirectResponse

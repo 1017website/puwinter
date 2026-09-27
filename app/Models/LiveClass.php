@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByProgram;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LiveClass extends Model
 {
-    use SoftDeletes;
+    use FiltersByProgram, SoftDeletes;
 
     protected $fillable = [
         'course_id', 'mentor_id', 'subject_id', 'grade', 'grade_id', 'class_type', 'plan_id', 'access_tier', 'title', 'description',
@@ -60,6 +61,8 @@ class LiveClass extends Model
 
     public function scopeForUser($query, $user)
     {
+        $query->withinProgramsOf($user);
+
         if (!$user || in_array($user->role, ['superadmin', 'admin', 'mentor']) || empty($user->grade_id)) {
             return $query;
         }
@@ -131,6 +134,11 @@ class LiveClass extends Model
             return self::ACCESS_OK;
         }
 
+        // Akun kolektif: hanya kelas online dari program khususnya.
+        if ($user->isCollective() && ! $user->canAccessContent($this->plan_id)) {
+            return self::ACCESS_DENIED;
+        }
+
         // Grade. Siswa yang grade_id-nya belum terisi jangan diblokir —
         // konsisten dengan scopeForUser() dan User::canAccessGradeId().
         if ($this->grade_id !== null
@@ -167,7 +175,7 @@ class LiveClass extends Model
      */
     public function canAutoEnroll($user): bool
     {
-        if (! $user || $this->isPrivate() || $this->plan_id === null) {
+        if (! $user || $this->isPrivate() || $this->plan_id === null || $user->isCollective()) {
             return false;
         }
         if (! in_array($this->accessTier(), ['free', 'both'], true)) {
@@ -175,7 +183,9 @@ class LiveClass extends Model
         }
         $plan = $this->plan;
 
-        return $plan !== null && $plan->is_active && $plan->appliesToGrade($user->grade_id);
+        // Program khusus akun kolektif hanya didaftarkan oleh admin.
+        return $plan !== null && $plan->is_active && ! $plan->is_collective
+            && $plan->appliesToGrade($user->grade_id);
     }
 
     /**
@@ -186,6 +196,10 @@ class LiveClass extends Model
     public function programPageOpenableBy($user): bool
     {
         $plan = $this->plan;
+
+        if ($plan !== null && $plan->is_collective) {
+            return $user->isEnrolledInProgram($plan->id);
+        }
 
         return $plan !== null && $plan->appliesToGrade($user->grade_id ?? null);
     }

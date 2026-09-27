@@ -30,6 +30,9 @@
                         @if(($plan->tier ?? 'regular') === 'exclusive')
                             <span class="badge" style="font-size:10px; background:#EDE9FE; color:#6D28D9;"><i class="fas fa-star" style="font-size:9px;"></i> Exclusive</span>
                         @endif
+                        @if($plan->is_collective)
+                            <span class="badge" style="font-size:10px; background:#E0F2FE; color:#0369A1;"><i class="fas fa-users" style="font-size:9px;"></i> Khusus Kolektif</span>
+                        @endif
                         @if($plan->is_popular)
                             <span class="badge badge-warning" style="font-size:10px;"><i class="fas fa-fire" style="font-size:9px;"></i> Populer</span>
                         @endif
@@ -43,7 +46,13 @@
                         @if($plan->periodLabel())
                             <span><i class="fas fa-calendar-day" style="margin-right:3px;"></i>{{ $plan->periodLabel() }}</span>
                         @endif
-                        <span><i class="fas fa-users" style="margin-right:3px;"></i>{{ $plan->subscriptions_count }} subscriber</span>
+                        @if($plan->is_collective)
+                            <a href="{{ route('admin.collective-accounts.index', ['plan_id' => $plan->id]) }}" style="color:inherit;">
+                                <i class="fas fa-users" style="margin-right:3px;"></i>{{ $plan->program_enrollments_count }} akun kolektif
+                            </a>
+                        @else
+                            <span><i class="fas fa-users" style="margin-right:3px;"></i>{{ $plan->subscriptions_count }} subscriber</span>
+                        @endif
                         @if(!is_null($plan->quota))
                             <span style="color:{{ $plan->isQuotaFull() ? 'var(--danger)' : 'var(--muted)' }};">
                                 <i class="fas fa-user-check" style="margin-right:3px;"></i>Kuota: {{ $plan->paidCount() }}/{{ $plan->quota }}
@@ -165,6 +174,9 @@
                             <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; font-weight:400;">
                                 <input type="checkbox" name="is_active" value="1" {{ $plan->is_active ? 'checked' : '' }} style="accent-color:var(--primary);"> Aktif
                             </label>
+                            <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; font-weight:400;" title="Tidak tampil ke publik. Didaftarkan admin lewat menu Akun Kolektif.">
+                                <input type="checkbox" name="is_collective" value="1" {{ $plan->is_collective ? 'checked' : '' }} style="accent-color:var(--primary);"> Khusus Akun Kolektif
+                            </label>
                         </div>
                     </div>
                     <div style="display:flex; gap:8px;">
@@ -267,9 +279,15 @@
                     <label>Urutan</label>
                     <input type="number" name="order" class="form-control" value="{{ old('order', ($plans->max('order') ?? 0) + 1) }}">
                 </div>
-                <div style="margin-bottom:14px;">
+                <div style="margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
                         <input type="checkbox" name="is_popular" value="1" style="accent-color:var(--primary);"> Tandai sebagai Populer
+                    </label>
+                    <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
+                        <input type="checkbox" name="is_collective" value="1" {{ old('is_collective') ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">
+                        <span>Khusus Akun Kolektif
+                            <span style="display:block; font-size:11px; color:var(--muted);">Tidak tampil ke publik. Didaftarkan admin lewat menu Akun Kolektif.</span>
+                        </span>
                     </label>
                 </div>
                 <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">

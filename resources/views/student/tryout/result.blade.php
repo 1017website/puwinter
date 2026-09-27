@@ -55,6 +55,11 @@
     </div>
     <h2 style="font-size:22px; font-weight:800;">Hasil Tryout</h2>
     <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">{{ $tryout->title }}</p>
+    @if($attempt->participant_name)
+        <p style="font-size:13px; margin-top:6px;">
+            <span class="badge" style="background:#EDE9FE; color:#6D28D9;"><i class="fas fa-user"></i> Peserta: {{ $attempt->participant_name }}</span>
+        </p>
+    @endif
 </div>
 
 <div class="student-split" style="display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start;">
