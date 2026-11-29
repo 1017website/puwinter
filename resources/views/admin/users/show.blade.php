@@ -49,7 +49,7 @@
                 ['label'=>'Sekolah',       'value'=>$user->school ?? '-'],
                 ['label'=>'Kota',          'value'=>$user->city ?? '-'],
                 ['label'=>'Provinsi',      'value'=>$user->province ?? '-'],
-                ['label'=>'Kelas',         'value'=>$user->grade ?? '-'],
+                ['label'=>'Kelas',         'value'=>$user->gradeLabel() ?? '-'],
                 ['label'=>'No. HP',        'value'=>$user->phone ?? '-'],
                 ['label'=>'Tgl Lahir',     'value'=>$user->birth_date?->format('d M Y') ?? '-'],
                 ['label'=>'Bergabung',     'value'=>$user->created_at->format('d M Y')],

@@ -74,7 +74,7 @@ class TryoutController extends Controller
             'description'      => $request->description,
             'duration_minutes' => $request->duration_minutes,
             'series'           => $request->series,
-            'is_premium'       => $request->input('access_tier') === 'paid' || $request->boolean('is_premium'),
+            'is_premium'       => $request->input('access_tier') === 'paid',
             'plan_id'          => $request->filled('plan_id') ? (int) $request->plan_id : null,
             'access_tier'      => $request->input('access_tier', 'both'),
             'scoring_mode'     => $request->input('scoring_mode', 'regular'),
@@ -96,7 +96,7 @@ class TryoutController extends Controller
     public function edit(Tryout $tryout): View
     {
         $subjects = Subject::active()->get();
-        $grades   = Grade::active()->get();
+        $grades   = Grade::active()->orWhere('id', $tryout->grade_id)->get();
         $plans    = SubscriptionPlan::active()->with('grades')->orderBy('order')->get();
 
         return view('admin.tryouts.edit', compact('tryout', 'subjects', 'grades', 'plans'));
@@ -128,7 +128,7 @@ class TryoutController extends Controller
             'description'      => $request->description,
             'duration_minutes' => $request->duration_minutes,
             'series'           => $request->series,
-            'is_premium'       => $request->input('access_tier') === 'paid' || $request->boolean('is_premium'),
+            'is_premium'       => $request->input('access_tier') === 'paid',
             'is_published'     => $request->boolean('is_published'),
             'plan_id'          => $request->filled('plan_id') ? (int) $request->plan_id : null,
             'access_tier'      => $request->input('access_tier', 'both'),
@@ -539,7 +539,10 @@ class TryoutController extends Controller
             return null;
         }
 
-        return Grade::whereKey((int) $gradeId)->value('code');
+        // Kolom enum lama hanya menerima tiga kode ini. Semua kelas memakai grade_id.
+        $code = Grade::whereKey((int) $gradeId)->value('code');
+
+        return in_array($code, ['10', '11', '12'], true) ? $code : null;
     }
 
 }

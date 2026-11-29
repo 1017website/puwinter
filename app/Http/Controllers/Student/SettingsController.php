@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Grade;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -23,29 +25,38 @@ class SettingsController extends Controller
             ? $user->programEnrollments()->with('plan')->get()
             : collect();
 
-        return view('student.settings.index', compact('user', 'activeSubscription', 'collectiveEnrollments'));
+        $grades = $user->isStudent() && ! $user->isCollective() && ! $user->grade_id && ! $user->grade_locked
+            ? Grade::active()->get() : collect();
+
+        return view('student.settings.index', compact('user', 'activeSubscription', 'collectiveEnrollments', 'grades'));
     }
 
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
 
-        $request->validate([
+        $data = $request->validate([
             'name'       => 'required|string|max:100',
             'phone'      => 'nullable|string|max:20',
             'school'     => 'nullable|string|max:200',
             'city'       => 'nullable|string|max:100',
             'province'   => 'nullable|string|max:100',
             'birth_date' => 'nullable|date',
-            'grade'      => 'nullable|in:10,11,12',
+            'grade_id'   => 'nullable|integer|exists:grades,id,is_active,1',
         ]);
 
-        $data = $request->only([
-            'name', 'phone', 'school', 'city', 'province', 'birth_date', 'grade',
-        ]);
-        $data['grade'] = $request->filled('grade') ? $request->grade : null;
-
-        $user->update($data);
+        if ($request->filled('grade_id') && $user->isStudent()) {
+            $grade = Grade::active()->findOrFail($data['grade_id']);
+            $data['grade'] = $grade->code;
+            $data['grade_locked'] = true;
+            $updated = User::whereKey($user->id)->whereNull('grade_id')->where('grade_locked', false)->update($data);
+            if (! $updated) {
+                return back()->with('error', 'Gunakan Pindah Kelas untuk mengajukan perubahan kelas.');
+            }
+        } else {
+            unset($data['grade_id']);
+            $user->update($data);
+        }
 
         return back()->with('success', 'Profil berhasil diperbarui.');
     }

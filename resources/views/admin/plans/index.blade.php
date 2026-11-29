@@ -30,6 +30,7 @@
                         @if(($plan->tier ?? 'regular') === 'exclusive')
                             <span class="badge" style="font-size:10px; background:#EDE9FE; color:#6D28D9;"><i class="fas fa-star" style="font-size:9px;"></i> Exclusive</span>
                         @endif
+                        @if($plan->is_tryout_only)<span class="badge">Khusus tryout</span>@endif
                         @if($plan->is_collective)
                             <span class="badge" style="font-size:10px; background:#E0F2FE; color:#0369A1;"><i class="fas fa-users" style="font-size:9px;"></i> Khusus Kolektif</span>
                         @endif
@@ -113,7 +114,7 @@
                             <label style="font-size:11px; font-weight:700; color:var(--muted);">Kelas Program</label>
                             @php($selectedGradeIds = $plan->gradeIdsForForm())
                             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px;">
-                                @foreach($grades as $grade)
+                                @foreach($grades->merge($plan->grades)->sortBy('order') as $grade)
                                     <label style="display:flex; align-items:center; gap:7px; font-size:13px; cursor:pointer; font-weight:500; color:var(--text);">
                                         <input type="checkbox" name="grade_ids[]" value="{{ $grade->id }}"
                                                {{ in_array((int) $grade->id, $selectedGradeIds, true) ? 'checked' : '' }}
@@ -173,6 +174,9 @@
                             </label>
                             <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; font-weight:400;">
                                 <input type="checkbox" name="is_active" value="1" {{ $plan->is_active ? 'checked' : '' }} style="accent-color:var(--primary);"> Aktif
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" name="is_tryout_only" value="1" @checked($plan->is_tryout_only)> Khusus tryout
                             </label>
                             <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; font-weight:400;" title="Tidak tampil ke publik. Didaftarkan admin lewat menu Akun Kolektif.">
                                 <input type="checkbox" name="is_collective" value="1" {{ $plan->is_collective ? 'checked' : '' }} style="accent-color:var(--primary);"> Khusus Akun Kolektif
@@ -282,6 +286,9 @@
                 <div style="margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
                         <input type="checkbox" name="is_popular" value="1" style="accent-color:var(--primary);"> Tandai sebagai Populer
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" name="is_tryout_only" value="1" @checked(old('is_tryout_only'))> Khusus tryout
                     </label>
                     <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
                         <input type="checkbox" name="is_collective" value="1" {{ old('is_collective') ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">

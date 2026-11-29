@@ -366,6 +366,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Grade::class);
     }
 
+    public function gradeLabel(): ?string
+    {
+        $master = $this->getRelationValue('grade');
+
+        return $master?->name ?? $this->getRawOriginal('grade');
+    }
+
     public function gradeChangeRequests(): HasMany
     {
         return $this->hasMany(GradeChangeRequest::class)->latest();

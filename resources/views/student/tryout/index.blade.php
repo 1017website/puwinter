@@ -55,7 +55,7 @@
                     <span style="background:rgba(255,255,255,0.15); color:#fff; font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px;">
                         {{ $tryout->subject->name ?? 'Semua Mapel' }}
                     </span>
-                    @if($tryout->is_premium)
+                    @if($tryout->requiresPayment())
                         <x-premium-badge />
                     @else
                         <span style="background:rgba(16,185,129,0.2); color:#34D399; font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px;">GRATIS</span>
@@ -103,8 +103,8 @@
                 @endif
 
                 <div style="display:flex; gap:8px;">
-                    @if($tryout->is_premium && !auth()->user()->isPremium())
-                        <a href="{{ route('upgrade.index') }}"
+                    @if(!$tryout->isAccessibleBy(auth()->user()))
+                        <a href="{{ $tryout->plan_id ? route('student.program.show', $tryout->plan_id) : route('upgrade.index') }}"
                            style="flex:1; padding:10px; background:linear-gradient(135deg,#F59E0B,#EF4444); color:#fff; border-radius:8px; font-size:13px; font-weight:700; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:6px;">
                             <i class="fas fa-crown"></i> Upgrade Premium
                         </a>

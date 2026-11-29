@@ -17,7 +17,7 @@ class LeaderboardController extends Controller
         $subjectId = $request->get('subject_id');
 
         // Akun kolektif dipakai banyak orang, jadi tidak ikut peringkat.
-        $query = LeaderboardScore::with('user')
+        $query = LeaderboardScore::with('user.grade')
             ->whereHas('user', fn($q) => $q->where('is_collective', false))
             ->when($subjectId, fn($q) => $q->where('subject_id', $subjectId))
             ->unless($subjectId, fn($q) => $q->whereNull('subject_id'));

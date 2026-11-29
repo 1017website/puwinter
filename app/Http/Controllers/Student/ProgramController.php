@@ -84,20 +84,20 @@ class ProgramController extends Controller
         $isPaid = $enrollment ? $enrollment->isPaidActive() : false;
 
         // Konten dalam program ini
-        $courses = Course::published()
+        $courses = $plan->is_tryout_only ? collect() : Course::published()
             ->where('plan_id', $plan->id)
             ->with(['subject', 'modules.materials'])
             ->orderBy('order')
             ->get();
 
         $tryouts = AppSetting::studentTryoutEnabled()
-            ? Tryout::published()
+            ? Tryout::published()->forUser($user)
                 ->where('plan_id', $plan->id)
                 ->orderBy('order')
                 ->get()
             : collect();
 
-        $liveClasses = LiveClass::where('plan_id', $plan->id)
+        $liveClasses = $plan->is_tryout_only ? collect() : LiveClass::where('plan_id', $plan->id)
             ->orderBy('scheduled_at')
             ->get();
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DemoVideo;
+use App\Models\Grade;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,18 +16,20 @@ class DemoVideoController extends Controller
     public function index(): View
     {
         $videos = DemoVideo::query()
-            ->orderByRaw("CASE category WHEN '7' THEN 1 WHEN '8' THEN 2 WHEN '9' THEN 3 WHEN '10' THEN 4 WHEN '11' THEN 5 WHEN '12' THEN 6 WHEN 'toefl' THEN 7 ELSE 8 END")
+            ->with('grade')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->groupBy('category');
+            ->groupBy(fn (DemoVideo $video) => $video->categoryKey());
+        $categories = $this->categories();
+        $groups = $categories + $videos->map(fn ($group) => $group->first()->categoryLabel())->all();
 
-        return view('admin.demo-videos.index', compact('videos'));
+        return view('admin.demo-videos.index', compact('videos', 'categories', 'groups'));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validateVideo($request, true);
+        $data = $this->validateVideo($request);
         $data = $this->handleUploads($request, $data);
         $data['is_active'] = $request->boolean('is_active');
 
@@ -37,7 +40,7 @@ class DemoVideoController extends Controller
 
     public function update(Request $request, DemoVideo $demoVideo): RedirectResponse
     {
-        $data = $this->validateVideo($request, false);
+        $data = $this->validateVideo($request, $demoVideo);
         $data = $this->handleUploads($request, $data);
         $data['is_active'] = $request->boolean('is_active');
 
@@ -57,22 +60,50 @@ class DemoVideoController extends Controller
         return back()->with('success', 'Video demo berhasil dihapus.');
     }
 
-    private function validateVideo(Request $request, bool $creating): array
+    private function categories(): array
     {
-        return $request->validate([
-            'category' => ['required', 'string', Rule::in(array_keys(DemoVideo::CATEGORIES))],
+        return Grade::active()->get()->mapWithKeys(fn ($grade) => ['grade-'.$grade->id => $grade->name])
+            ->all() + ['toefl' => 'TOEFL'];
+    }
+
+    private function validateVideo(Request $request, ?DemoVideo $video = null): array
+    {
+        // Form lama mengirim kode kelas langsung.
+        $category = $request->input('category');
+        if (is_string($category) && $category !== 'toefl' && ! str_starts_with($category, 'grade-')) {
+            $gradeId = Grade::active()->where('code', $category)->value('id');
+            if ($gradeId) {
+                $request->merge(['category' => 'grade-'.$gradeId]);
+            }
+        }
+        $options = $this->categories();
+        if ($video) {
+            $options[$video->categoryKey()] = $video->categoryLabel();
+        }
+        $data = $request->validate([
+            'category' => ['required', 'string', Rule::in(array_keys($options))],
             'title' => 'required|string|max:150',
             'description' => 'nullable|string|max:800',
-            'video_url' => [$creating ? 'required_without:video_file' : 'nullable', 'nullable', 'url', 'max:2048'],
+            'video_url' => [! $video ? 'required_without:video_file' : 'nullable', 'nullable', 'url', 'max:2048'],
             'video_file' => 'nullable|file|mimes:mp4,webm,mov|max:102400',
             'poster_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:4096',
             'sort_order' => 'nullable|integer|min:0|max:9999',
             'is_active' => 'nullable|boolean',
         ], [
-            'category.in' => 'Pilih kategori Kelas 7–12 atau TOEFL.',
+            'category.in' => 'Pilih kelas yang tersedia atau TOEFL.',
             'video_url.required_without' => 'Isi URL video atau unggah file video.',
             'video_url.url' => 'URL video harus berupa URL lengkap (https://...).',
         ]);
+
+        if (str_starts_with($data['category'], 'grade-')) {
+            $grade = Grade::findOrFail(substr($data['category'], 6));
+            $data['grade_id'] = $grade->id;
+            $data['category'] = mb_strlen($grade->code) <= 20 ? $grade->code : 'kelas';
+        } else {
+            $data['grade_id'] = null;
+        }
+
+        return $data;
     }
 
     private function handleUploads(Request $request, array $data): array

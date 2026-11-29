@@ -75,8 +75,8 @@
                     <td style="font-size:13px;">{{ $tryout->duration_minutes }} mnt</td>
                     <td style="text-align:center; font-weight:700;">{{ number_format($tryout->attempts_count) }}</td>
                     <td>
-                        <span class="badge {{ $tryout->is_premium ? 'badge-warning' : 'badge-success' }}">
-                            {{ $tryout->is_premium ? 'Premium' : 'Gratis' }}
+                        <span class="badge {{ $tryout->requiresPayment() ? 'badge-warning' : 'badge-success' }}">
+                            {{ $tryout->requiresPayment() ? 'Premium' : 'Gratis' }}
                         </span>
                     </td>
                     <td>

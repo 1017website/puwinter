@@ -44,12 +44,20 @@ class Tryout extends Model
 
     public function scopePremium($query)
     {
-        return $query->where('is_premium', true);
+        return $query->where(fn ($q) => $q->where('access_tier', 'paid')
+            ->orWhere(fn ($legacy) => $legacy->whereNull('plan_id')
+                ->where('access_tier', 'both')->where('is_premium', true)));
     }
 
     public function scopeFree($query)
     {
-        return $query->where('is_premium', false);
+        return $query->whereNot(fn ($q) => $q->premium());
+    }
+
+    public function requiresPayment(): bool
+    {
+        return $this->access_tier === 'paid'
+            || ($this->plan_id === null && $this->access_tier === 'both' && $this->is_premium);
     }
 
     public function scopeForUser($query, $user)
@@ -58,6 +66,11 @@ class Tryout extends Model
 
         if (!$user || in_array($user->role, ['superadmin', 'admin', 'mentor'])) {
             return $query;
+        }
+
+        if (! $user->isCollective()) {
+            $query->where(fn ($q) => $q->whereNull('plan_id')->orWhereHas('plan',
+                fn ($plan) => $plan->active()->public()->forGrade($user->grade_id)));
         }
 
         $userGradeId = $user->grade_id ? (int) $user->grade_id : null;
@@ -78,7 +91,7 @@ class Tryout extends Model
             }
 
             if ($legacyGrade) {
-                $q->orWhere('grade', $legacyGrade);
+                $q->orWhere(fn ($legacy) => $legacy->whereNull('grade_id')->where('grade', $legacyGrade));
             }
         });
     }
@@ -143,7 +156,20 @@ class Tryout extends Model
             return false;
         }
 
-        return $user->canAccessContent($this->plan_id, $this->access_tier ?? 'both');
+        if ($user->isCollective()) {
+            return $user->canAccessContent($this->plan_id);
+        }
+
+        if ($this->plan_id && (! $this->plan?->is_active || $this->plan->is_collective
+            || ! $this->plan->appliesToGrade($user->grade_id))) {
+            return false;
+        }
+
+        if (! $this->requiresPayment()) {
+            return true;
+        }
+
+        return $this->plan_id ? $user->hasPaidProgram($this->plan_id) : $user->isPremium();
     }
 
     /**

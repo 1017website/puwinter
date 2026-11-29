@@ -98,7 +98,7 @@ class UserExcelExportService
             $this->setText($sheet, 'G'.$row, $user->school ?: '-');
             $this->setText($sheet, 'H'.$row, $user->city ?: '-');
             $this->setText($sheet, 'I'.$row, $user->province ?: '-');
-            $this->setText($sheet, 'J'.$row, $user->grade?->name ?? $user->grade ?? '-');
+            $this->setText($sheet, 'J'.$row, $user->gradeLabel() ?? '-');
             $this->setText($sheet, 'K'.$row, $user->registrationCode?->code ?? '-');
             $this->setText($sheet, 'L'.$row, $user->registrationCode?->name ?? '-');
             $this->setText($sheet, 'M'.$row, $user->affiliate_code ?: '-');

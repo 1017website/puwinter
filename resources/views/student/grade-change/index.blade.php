@@ -21,7 +21,7 @@
     <div style="background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:24px; margin-bottom:16px;">
         <div style="font-size:12px; font-weight:600; color:#64748B; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">Kelas Saat Ini</div>
         <div style="font-size:20px; font-weight:800; color:#1E293B;">
-            {{ auth()->user()->grade?->name ?? 'Belum diatur' }}
+            {{ auth()->user()->gradeLabel() ?? 'Belum diatur' }}
         </div>
     </div>
 

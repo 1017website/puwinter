@@ -143,7 +143,7 @@ class CollectiveAccountController extends Controller
                 ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $enrollment?->plan_id))
                 ->orderBy('order')
                 ->get(),
-            'grades' => Grade::active()->get(),
+            'grades' => Grade::active()->orWhere('id', $collectiveAccount->grade_id)->get(),
         ]);
     }
 

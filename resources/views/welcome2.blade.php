@@ -119,6 +119,12 @@
         .btn-primary,
         .btn-hero,
         .btn-hero-ghost,
+        .pricing-card .btn-pricing { margin-top: auto; }
+        .pricing-card > :has(+ .btn-pricing) { margin-bottom: 14px; }
+        .program-more summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+        .program-more .less-label, .program-more[open] .more-label { display: none; }
+        .program-more[open] .less-label { display: inline; }
+
         .btn-pricing {
             border-radius: 999px;
             font-weight: 800;
@@ -514,6 +520,8 @@
         }
 
         .pricing-card {
+            display: flex;
+            flex-direction: column;
             background: white;
             border: 1px solid #e2e8f0;
             border-radius: 32px;
@@ -524,7 +532,7 @@
         .pricing-card.popular {
             background: #061326;
             color: white;
-            transform: translateY(-18px)
+            transform: none
         }
 
         .popular-tag {
@@ -1263,7 +1271,9 @@
             : '';
             @endphp<div class="pricing-card {{ $plan->is_popular ? 'popular' : '' }} reveal">@if($plan->is_popular)<div class="popular-tag">PALING POPULER</div>@endif<div class="pricing-name">{{ $plan->name }}</div>
                 <div class="pricing-price"><sup>Rp</sup>{{ $priceK }}</div>
-                @if($plan->periodLabel())<div style="font-size:11px;color:#94A3B8;font-weight:600;margin-top:2px;"><i class="far fa-calendar-alt"></i> {{ $plan->periodLabel() }}</div>@endif @if($plan->original_price > $plan->price)<div class="pricing-strike">Rp {{ number_format($plan->original_price) }}{{ $discount }}</div>@endif @if($plan->bonus)<div style="font-size:12px;color:var(--accent);font-weight:800;margin:6px 0;">🎁 {{ $plan->bonus }}</div>@endif @if($plan->features)<ul class="pricing-features">@foreach($plan->features as $f)<li><i class="fas fa-check-circle"></i> {{ $f }}</li>@endforeach</ul>@endif<a href="{{ route('register') }}" class="btn-pricing {{ $plan->is_popular ? 'btn-pricing-filled' : 'btn-pricing-outline' }}">{{ $plan->is_popular ? 'Pilih Program Ini' : 'Daftar Sekarang' }}</a>
+                @if($plan->periodLabel())<div style="font-size:11px;color:#94A3B8;font-weight:600;margin-top:2px;"><i class="far fa-calendar-alt"></i> {{ $plan->periodLabel() }}</div>@endif @if($plan->original_price > $plan->price)<div class="pricing-strike">Rp {{ number_format($plan->original_price) }}{{ $discount }}</div>@endif @if($plan->bonus)<div style="font-size:12px;color:var(--accent);font-weight:800;margin:6px 0;">🎁 {{ $plan->bonus }}</div>@endif
+                @include('partials.program-features')
+                <a href="{{ route('register') }}" class="btn-pricing {{ $plan->is_popular ? 'btn-pricing-filled' : 'btn-pricing-outline' }}">{{ $plan->is_popular ? 'Pilih Program Ini' : 'Daftar Sekarang' }}</a>
             </div>@empty<div class="pricing-card reveal" style="grid-column:1/-1;text-align:center;padding:40px;">
                 <p style="color:#94A3B8;">Program belum tersedia. Hubungi admin.</p>
             </div>@endforelse</div>

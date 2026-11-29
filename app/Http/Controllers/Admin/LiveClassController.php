@@ -39,7 +39,7 @@ class LiveClassController extends Controller
         $courses  = Course::published()->with('subject')->get();
         $grades   = Grade::active()->get();
 
-        $plans = \App\Models\SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = \App\Models\SubscriptionPlan::active()->where('is_tryout_only', false)->orderBy('order')->get();
         return view('admin.live-classes.create', compact('subjects', 'mentors', 'courses', 'grades', 'plans'));
     }
 
@@ -58,7 +58,7 @@ class LiveClassController extends Controller
             'zoom_link'        => 'nullable|url',
             'zoom_meeting_id'  => 'nullable|string|max:100',
             'is_premium'       => 'boolean',
-            'plan_id'          => 'nullable|exists:subscription_plans,id',
+            'plan_id'          => 'nullable|exists:subscription_plans,id,is_tryout_only,0',
             'access_tier'      => 'required|in:free,paid,both',
         ]);
 
@@ -92,9 +92,9 @@ class LiveClassController extends Controller
         $subjects = Subject::active()->get();
         $mentors  = User::where('role', 'mentor')->get();
         $courses  = Course::published()->with('subject')->get();
-        $grades   = Grade::active()->get();
+        $grades   = Grade::active()->orWhere('id', $liveClass->grade_id)->get();
 
-        $plans = \App\Models\SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = \App\Models\SubscriptionPlan::active()->where('is_tryout_only', false)->orderBy('order')->get();
         return view('admin.live-classes.edit', compact('liveClass', 'subjects', 'mentors', 'courses', 'grades', 'plans'));
     }
 
@@ -115,7 +115,7 @@ class LiveClassController extends Controller
             'recording_url'    => 'nullable|url',
             'status'           => 'required|in:scheduled,live,ended,cancelled',
             'is_premium'       => 'boolean',
-            'plan_id'          => 'nullable|exists:subscription_plans,id',
+            'plan_id'          => 'nullable|exists:subscription_plans,id,is_tryout_only,0',
             'access_tier'      => 'required|in:free,paid,both',
         ]);
 

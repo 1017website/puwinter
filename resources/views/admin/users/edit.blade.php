@@ -84,12 +84,13 @@
                 </div>
                 <div class="form-group">
                     <label>Kelas</label>
-                    <select name="grade" class="form-control">
+                    <select name="grade_id" class="form-control">
                         <option value="">Pilih kelas</option>
-                        @foreach(['10','11','12'] as $g)
-                        <option value="{{ $g }}" {{ (string) old('grade', $user->grade) === $g ? 'selected' : '' }}>Kelas {{ $g }}</option>
+                        @foreach($grades as $grade)
+                            <option value="{{ $grade->id }}" @selected(old('grade_id', $user->grade_id) == $grade->id)>{{ $grade->name }}</option>
                         @endforeach
                     </select>
+                    @error('grade_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="form-group">
                     <label>Status Akun</label>

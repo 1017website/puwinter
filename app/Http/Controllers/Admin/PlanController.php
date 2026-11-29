@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
+use App\Models\Course;
+use App\Models\LiveClass;
 use App\Models\SubscriptionPlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +41,7 @@ class PlanController extends Controller
             'bonus'            => 'nullable|string|max:255',
             'is_popular'       => 'boolean',
             'is_collective'    => 'boolean',
+            'is_tryout_only' => 'boolean',
             'order'            => 'nullable|integer',
             'flyer_image'      => 'nullable|image|max:4096',
         ]);
@@ -62,6 +65,7 @@ class PlanController extends Controller
             'tier'            => $request->input('tier', 'regular'),
             // Program khusus akun kolektif: tidak tampil ke publik, didaftarkan admin.
             'is_collective'   => $request->boolean('is_collective'),
+            'is_tryout_only'  => $request->boolean('is_tryout_only'),
             // Fallback lama: simpan kelas pertama agar data lama/fitur lain tetap aman.
             // Relasi utama banyak kelas disimpan di subscription_plan_grades.
             'grade_id'        => $gradeIds[0] ?? null,
@@ -102,9 +106,15 @@ class PlanController extends Controller
             'is_popular'      => 'boolean',
             'is_active'       => 'boolean',
             'is_collective'   => 'boolean',
+            'is_tryout_only' => 'boolean',
             'order'           => 'nullable|integer',
             'flyer_image'     => 'nullable|image|max:4096',
         ]);
+
+        if ($request->boolean('is_tryout_only') && ! $plan->is_tryout_only
+            && (Course::where('plan_id', $plan->id)->exists() || LiveClass::where('plan_id', $plan->id)->exists())) {
+            return back()->with('error', 'Pindahkan kelas dan kelas online ke program lain sebelum memilih Khusus tryout.');
+        }
 
         $features = array_filter(
             array_map('trim', explode("\n", $request->input('features', ''))),
@@ -117,6 +127,7 @@ class PlanController extends Controller
             'name'            => $request->name,
             'tier'            => $request->input('tier', $plan->tier ?? 'regular'),
             'is_collective'   => $request->boolean('is_collective'),
+            'is_tryout_only'  => $request->boolean('is_tryout_only'),
             // Fallback lama: kelas pertama. Jika tidak memilih kelas, program = Semua Kelas.
             'grade_id'        => $gradeIds[0] ?? null,
             'duration_months' => $request->duration_months,

@@ -44,7 +44,7 @@ class CourseController extends Controller
         $subjects = Subject::active()->get();
         $mentors  = User::where('role', 'mentor')->get();
         $grades   = Grade::active()->get();
-        $plans = \App\Models\SubscriptionPlan::active()->orderBy('order')->get();
+        $plans = \App\Models\SubscriptionPlan::active()->where('is_tryout_only', false)->orderBy('order')->get();
         return view('admin.courses.create', compact('subjects', 'mentors', 'grades', 'plans'));
     }
 
@@ -55,7 +55,7 @@ class CourseController extends Controller
             'subject_id' => 'required|exists:subjects,id',
             'grade_id'   => 'nullable|exists:grades,id',
             'course_type'=> 'required|in:regular,extra',
-            'plan_id'    => 'nullable|exists:subscription_plans,id',
+            'plan_id'    => 'nullable|exists:subscription_plans,id,is_tryout_only,0',
             'access_tier'=> 'required|in:free,paid,both',
             'mentor_id'  => 'required|exists:users,id',
             'description'=> 'nullable|string',
@@ -95,8 +95,8 @@ class CourseController extends Controller
     {
         $subjects = Subject::active()->get();
         $mentors  = User::where('role', 'mentor')->get();
-        $grades   = Grade::active()->get();
-        $plans = \App\Models\SubscriptionPlan::active()->orderBy('order')->get();
+        $grades   = Grade::active()->orWhere('id', $course->grade_id)->get();
+        $plans = \App\Models\SubscriptionPlan::active()->where('is_tryout_only', false)->orderBy('order')->get();
         return view('admin.courses.edit', compact('course', 'subjects', 'mentors', 'grades', 'plans'));
     }
 
@@ -107,7 +107,7 @@ class CourseController extends Controller
             'subject_id'   => 'required|exists:subjects,id',
             'grade_id'     => 'nullable|exists:grades,id',
             'course_type'  => 'required|in:regular,extra',
-            'plan_id'      => 'nullable|exists:subscription_plans,id',
+            'plan_id'      => 'nullable|exists:subscription_plans,id,is_tryout_only,0',
             'access_tier'  => 'required|in:free,paid,both',
             'mentor_id'    => 'required|exists:users,id',
             'description'  => 'nullable|string',

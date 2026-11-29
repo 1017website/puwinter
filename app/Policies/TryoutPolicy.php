@@ -14,14 +14,12 @@ class TryoutPolicy
 
     public function view(User $user, Tryout $tryout): bool
     {
-        if (!$tryout->is_premium) return true;
-        return $user->isPremium();
+        return $tryout->isAccessibleBy($user);
     }
 
     public function attempt(User $user, Tryout $tryout): bool
     {
-        if (!$tryout->is_premium) return true;
-        return $user->isPremium();
+        return $tryout->isAccessibleBy($user);
     }
 
     public function create(User $user): bool

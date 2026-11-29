@@ -33,7 +33,7 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'school' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
-            'grade_id' => ['required', 'integer', 'exists:grades,id'],
+            'grade_id' => ['required', 'integer', 'exists:grades,id,is_active,1'],
             'affiliate_code' => [
                 'nullable', 'string', 'max:32',
                 Rule::exists('users', 'affiliate_code')->where(fn ($q) => $q->where('role', 'student')),

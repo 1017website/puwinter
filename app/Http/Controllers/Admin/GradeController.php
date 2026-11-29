@@ -67,7 +67,8 @@ class GradeController extends Controller
         if ($grade->users()->count() > 0
             || $grade->courses()->count() > 0
             || $grade->tryouts()->count() > 0
-            || $grade->liveClasses()->count() > 0) {
+            || $grade->liveClasses()->count() > 0
+            || \App\Models\DemoVideo::where('grade_id', $grade->id)->exists()) {
             return back()->with('error', 'Tidak bisa menghapus kelas yang masih dipakai siswa atau konten.');
         }
 

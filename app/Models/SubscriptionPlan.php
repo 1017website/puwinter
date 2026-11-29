@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SubscriptionPlan extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'tier', 'is_collective', 'grade_id', 'duration_months', 'start_date', 'end_date',
+        'name', 'slug', 'tier', 'is_collective', 'is_tryout_only', 'grade_id', 'duration_months', 'start_date', 'end_date',
         'quota', 'flyer_image', 'price', 'original_price',
         'is_popular', 'features', 'bonus', 'is_active', 'order',
     ];
@@ -20,6 +20,7 @@ class SubscriptionPlan extends Model
         'is_popular'      => 'boolean',
         'is_active'       => 'boolean',
         'is_collective'   => 'boolean',
+        'is_tryout_only'  => 'boolean',
         'duration_months' => 'integer',
         'grade_id'        => 'integer',
         'start_date'      => 'date',
@@ -74,7 +75,7 @@ class SubscriptionPlan extends Model
             if (!empty($gradeId)) {
                 $q->orWhereHas('grades', function ($grades) use ($gradeId) {
                     $grades->where('grades.id', $gradeId);
-                })->orWhere('grade_id', $gradeId);
+                })->orWhere(fn ($legacy) => $legacy->whereDoesntHave('grades')->where('grade_id', $gradeId));
             }
         });
     }

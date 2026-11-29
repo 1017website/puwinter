@@ -69,7 +69,7 @@
                         <div>{{ $student->school ?: '-' }}</div>
                         @if($student->city)<div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ $student->city }}</div>@endif
                     </td>
-                    <td style="padding:12px 8px;">{{ $student->grade?->name ?? $student->grade ?? '-' }}</td>
+                    <td style="padding:12px 8px;">{{ $student->gradeLabel() ?? '-' }}</td>
                     <td style="padding:12px 8px;color:var(--muted);">{{ $student->created_at?->format('d M Y H:i') }}</td>
                     <td style="padding:12px 8px;text-align:right;">
                         <a href="{{ route('admin.users.show', $student) }}" class="btn btn-outline btn-sm"><i class="fas fa-eye"></i> Profil</a>

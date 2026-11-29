@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Grade;
 use App\Models\ProgramEnrollment;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -103,7 +105,7 @@ class UserController extends Controller
     /** Form tambah user baru. */
     public function create(): View
     {
-        return view('admin.users.create');
+        return view('admin.users.create', ['grades' => Grade::active()->get()]);
     }
 
     /** Simpan user baru. */
@@ -118,7 +120,7 @@ class UserController extends Controller
             'school' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
-            'grade' => 'nullable|in:10,11,12',
+            'grade_id' => 'nullable|integer|exists:grades,id,is_active,1',
             'is_active' => 'boolean',
         ], [
             'phone.required' => 'Nomor HP wajib diisi.',
@@ -126,7 +128,7 @@ class UserController extends Controller
 
         $validated['password'] = Hash::make($validated['password']);
         $validated['is_active'] = $request->boolean('is_active', true);
-        $validated['grade'] = $request->filled('grade') ? $request->grade : null;
+        $validated['grade'] = Grade::whereKey($request->input('grade_id'))->value('code');
 
         $user = User::create($validated);
 
@@ -153,24 +155,33 @@ class UserController extends Controller
     {
         $plans = SubscriptionPlan::active()->get();
 
-        return view('admin.users.edit', compact('user', 'plans'));
+        $grades = Grade::active()->orWhere('id', $user->grade_id)->get();
+
+        return view('admin.users.edit', compact('user', 'plans', 'grades'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $request->validate([
+        $availableGrade = Rule::exists('grades', 'id')->where(fn ($query) => $query
+            ->where('is_active', true)->orWhere('id', $user->grade_id));
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'role' => 'required|in:superadmin,admin,mentor,student',
             'school' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
-            'grade' => 'nullable|string|max:10',
+            'grade_id' => ['nullable', 'integer', $availableGrade],
+            'phone' => 'nullable|string|max:20',
+            'birth_date' => 'nullable|date',
             'password' => 'nullable|string|min:8',
             'is_active' => 'boolean',
         ]);
 
-        $data = $request->except('password');
+        unset($data['password']);
+        if (array_key_exists('grade_id', $data)) {
+            $data['grade'] = Grade::whereKey($data['grade_id'])->value('code');
+        }
 
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);

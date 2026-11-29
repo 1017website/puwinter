@@ -76,10 +76,11 @@
 
                 <div class="form-group">
                     <label>Akses Untuk <span style="color:red;">*</span></label>
+                    @php($selectedTier = old('access_tier', $tryout->requiresPayment() ? 'paid' : $tryout->access_tier))
                     <select name="access_tier" class="form-control">
-                        <option value="both" {{ old('access_tier', $tryout->access_tier ?? 'both') == 'both' ? 'selected' : '' }}>Semua peserta program</option>
-                        <option value="free" {{ old('access_tier', $tryout->access_tier ?? '') == 'free' ? 'selected' : '' }}>Hanya gratis</option>
-                        <option value="paid" {{ old('access_tier', $tryout->access_tier ?? '') == 'paid' ? 'selected' : '' }}>Hanya BERBAYAR</option>
+                        <option value="both" {{ $selectedTier == 'both' ? 'selected' : '' }}>Semua peserta program</option>
+                        <option value="free" {{ $selectedTier == 'free' ? 'selected' : '' }}>Hanya gratis</option>
+                        <option value="paid" {{ $selectedTier == 'paid' ? 'selected' : '' }}>Hanya BERBAYAR</option>
                     </select>
                     <input type="hidden" name="is_premium" value="0">
                 </div>

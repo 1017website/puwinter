@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AppSetting;
 use App\Models\DemoVideo;
+use App\Models\Grade;
 use App\Models\FrontendVisit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,8 +39,9 @@ class FrontendConfigurationAndVisitorTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        foreach (['7', '12', 'toefl'] as $category) {
-            $label = DemoVideo::CATEGORIES[$category];
+        $juniorGrade = Grade::create(['code' => '7', 'name' => 'Kelas 7', 'is_active' => true]);
+        $seniorGrade = Grade::where('code', '12')->firstOrFail();
+        foreach (['grade-'.$juniorGrade->id => $juniorGrade->name, 'grade-'.$seniorGrade->id => $seniorGrade->name, 'toefl' => 'TOEFL'] as $category => $label) {
             $this->actingAs($admin)->post(route('admin.demo-videos.store'), [
                 'category' => $category,
                 'title' => "Demo Grammar {$label}",
@@ -50,7 +52,7 @@ class FrontendConfigurationAndVisitorTest extends TestCase
             ])->assertSessionHasNoErrors()->assertSessionHas('success');
         }
 
-        $this->assertDatabaseHas('demo_videos', ['category' => '7', 'is_active' => true]);
+        $this->assertDatabaseHas('demo_videos', ['grade_id' => $juniorGrade->id, 'category' => '7', 'is_active' => true]);
         $this->assertDatabaseHas('demo_videos', ['category' => '12', 'is_active' => true]);
         $this->assertDatabaseHas('demo_videos', ['category' => 'toefl', 'is_active' => true]);
 

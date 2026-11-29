@@ -7,18 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class DemoVideo extends Model
 {
-    public const CATEGORIES = [
-        '7' => 'Kelas 7',
-        '8' => 'Kelas 8',
-        '9' => 'Kelas 9',
-        '10' => 'Kelas 10',
-        '11' => 'Kelas 11',
-        '12' => 'Kelas 12',
-        'toefl' => 'TOEFL',
-    ];
-
     protected $fillable = [
-        'category',
+        'category', 'grade_id',
         'title',
         'description',
         'video_url',
@@ -74,8 +64,18 @@ class DemoVideo extends Model
         return null;
     }
 
+    public function grade(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Grade::class);
+    }
+
+    public function categoryKey(): string
+    {
+        return $this->grade_id ? 'grade-'.$this->grade_id : $this->category;
+    }
+
     public function categoryLabel(): string
     {
-        return self::CATEGORIES[$this->category] ?? $this->category;
+        return $this->grade?->name ?? ($this->category === 'toefl' ? 'TOEFL' : 'Kelas '.$this->category);
     }
 }

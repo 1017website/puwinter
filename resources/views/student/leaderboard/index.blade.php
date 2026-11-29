@@ -133,8 +133,8 @@
                                         {{ $entry->user->name ?? '-' }}
                                         @if($isMe) <span style="font-size:11px; background:var(--primary); color:#fff; padding:1px 6px; border-radius:4px; margin-left:4px;">Kamu</span> @endif
                                     </div>
-                                    @if($entry->user->grade)
-                                        <div style="font-size:11px; color:var(--text-muted);">Kelas {{ $entry->user->grade }}</div>
+                                    @if($entry->user->gradeLabel())
+                                        <div style="font-size:11px; color:var(--text-muted);">{{ $entry->user->gradeLabel() }}</div>
                                     @endif
                                 </div>
                             </div>

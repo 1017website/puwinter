@@ -608,10 +608,12 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 20px;
-            align-items: start;
+            align-items: stretch;
         }
 
         .pricing-card {
+            display: flex;
+            flex-direction: column;
             background: rgba(15,23,42,0.7);
             border: 1px solid rgba(255,255,255,0.08);
             border-radius: 18px;
@@ -699,6 +701,12 @@
             font-size: 12px;
             flex-shrink: 0;
         }
+
+        .pricing-card .btn-pricing { margin-top: auto; }
+        .pricing-card > :has(+ .btn-pricing) { margin-bottom: 14px; }
+        .program-more summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+        .program-more .less-label, .program-more[open] .more-label { display: none; }
+        .program-more[open] .less-label { display: inline; }
 
         .btn-pricing {
             display: block;
@@ -1521,14 +1529,8 @@
             @if($plan->bonus)
                 <div style="font-size:12px; color:var(--accent); font-weight:600; margin:6px 0;">🎁 {{ $plan->bonus }}</div>
             @endif
-            @if($plan->features)
-            <ul class="pricing-features">
-                @foreach($plan->features as $f)
-                <li><i class="fas fa-check-circle"></i> {{ $f }}</li>
-                @endforeach
-            </ul>
-            @endif
-            <a href="{{ route('register') }}"
+                @include('partials.program-features')
+                <a href="{{ route('register') }}"
                class="btn-pricing {{ $plan->is_popular ? 'btn-pricing-filled' : 'btn-pricing-outline' }}">
                 {{ $plan->is_popular ? 'Pilih Program Ini' : 'Daftar Sekarang' }}
             </a>

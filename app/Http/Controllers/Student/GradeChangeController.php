@@ -32,7 +32,7 @@ class GradeChangeController extends Controller
         }
 
         $request->validate([
-            'to_grade_id' => ['required', 'integer', 'exists:grades,id', 'different:current'],
+            'to_grade_id' => ['required', 'integer', 'exists:grades,id,is_active,1', 'different:current'],
             'reason'      => ['nullable', 'string', 'max:500'],
         ], [
             'to_grade_id.required' => 'Kelas tujuan wajib dipilih.',

@@ -24,6 +24,7 @@
         <div style="flex:1; min-width:240px;">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <h2 style="font-size:20px; font-weight:800;">{{ $plan->name }}</h2>
+                @if($plan->is_tryout_only)<span class="badge">Khusus tryout</span>@endif
                 @if($plan->is_collective)
                     <span class="badge" style="background:#EDE9FE; color:#6D28D9;"><i class="fas fa-users"></i> Program Khusus</span>
                     <span class="badge" style="background:{{ $isPaid ? '#D1FAE5' : '#FEE2E2' }}; color:{{ $isPaid ? '#065F46' : '#991B1B' }};">
@@ -45,7 +46,7 @@
                 @endif
             </p>
         </div>
-        <div style="text-align:right;">
+        <div id="akses-program" style="text-align:right;">
             @if($plan->is_collective)
                 @if($enrollment?->paid_expires_at)
                 <div style="font-size:12px; color:var(--text-muted);">Akses berlaku sampai</div>
@@ -101,7 +102,7 @@
     };
 @endphp
 
-{{-- KELAS / COURSE --}}
+@unless($plan->is_tryout_only)
 <div class="card" style="margin-bottom:18px;">
     <h3 style="font-size:15px; font-weight:700; margin-bottom:14px;"><i class="fas fa-book-open"></i> Kelas & Materi</h3>
     @forelse($courses as $course)
@@ -120,6 +121,8 @@
     @endforelse
 </div>
 
+@endunless
+
 {{-- TRYOUT --}}
 @if($studentTryoutEnabled ?? true)
 <div class="card" style="margin-bottom:18px;">
@@ -132,16 +135,22 @@
         </div>
         <div class="student-program-actions" style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
             {!! $tierBadge($t->access_tier) !!}
-            <a href="{{ route('student.tryout.start', $t->id) }}" class="btn btn-outline btn-sm">Mulai</a>
+            @if($t->requiresPayment() && !$isPaid && !$plan->is_collective && auth()->user()->isStudent())
+                <a href="#akses-program" class="btn btn-outline btn-sm">{{ $isEnrolled ? 'Upgrade Berbayar' : 'Daftar Program' }}</a>
+            @else
+                <a href="{{ route('student.tryout.start', $t->id) }}" class="btn btn-outline btn-sm">Mulai</a>
+            @endif
         </div>
     </div>
     @empty
     <p style="font-size:13px; color:var(--text-muted);">Belum ada tryout di program ini.</p>
     @endforelse
 </div>
+@elseif($plan->is_tryout_only)
+<p>Tryout sedang dinonaktifkan. Hubungi admin untuk jadwal akses.</p>
 @endif
 
-{{-- LIVE CLASS --}}
+@unless($plan->is_tryout_only)
 <div class="card">
     <h3 style="font-size:15px; font-weight:700; margin-bottom:14px;"><i class="fas fa-video"></i> Kelas Online</h3>
     @forelse($liveClasses as $lc)
@@ -159,5 +168,7 @@
     <p style="font-size:13px; color:var(--text-muted);">Belum ada kelas online di program ini.</p>
     @endforelse
 </div>
+
+@endunless
 
 @endsection

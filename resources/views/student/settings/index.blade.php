@@ -119,7 +119,7 @@
                 </div>
                 <div class="settings-field">
                     <span class="settings-label">Kelas</span>
-                    <span style="font-size:13.5px; color:#1E293B;">{{ $user->grade()->value('name') ?? '-' }}</span>
+                    <span style="font-size:13.5px; color:#1E293B;">{{ $user->gradeLabel() ?? '-' }}</span>
                 </div>
             </div>
         </div>
@@ -179,14 +179,17 @@
                 {{-- Kelas --}}
                 <div style="margin-bottom:24px;">
                     <label class="settings-label">Kelas</label>
-                    <select name="grade" class="settings-input settings-select">
-                        <option value="">-- Pilih Kelas --</option>
-                        @foreach(['10','11','12'] as $g)
-                            <option value="{{ $g }}" {{ (string) old('grade', $user->grade) === $g ? 'selected' : '' }}>
-                                Kelas {{ $g }}
-                            </option>
-                        @endforeach
-                    </select>
+                    @if($grades->isNotEmpty())
+                        <select name="grade_id" class="settings-input settings-select">
+                            <option value="">Pilih kelas</option>
+                            @foreach($grades as $grade)
+                                <option value="{{ $grade->id }}" @selected(old('grade_id') == $grade->id)>{{ $grade->name }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <div>{{ $user->gradeLabel() ?? 'Belum diatur' }}</div>
+                        <a href="{{ route('student.grade-change.index') }}">Ajukan pindah kelas</a>
+                    @endif
                 </div>
 
                 <button type="submit" class="settings-btn settings-btn-primary">
@@ -255,9 +258,9 @@
                 </span>
             @endif
 
-            @if($user->grade && !$user->isCollective())
+            @if($user->gradeLabel() && !$user->isCollective())
                 <div style="margin-top:10px; font-size:12px; color:#64748B;">
-                    <i class="fas fa-graduation-cap" style="margin-right:4px;"></i>{{ $user->grade }}
+                    <i class="fas fa-graduation-cap" style="margin-right:4px;"></i>{{ $user->gradeLabel() }}
                 </div>
             @endif
             @if($user->school)

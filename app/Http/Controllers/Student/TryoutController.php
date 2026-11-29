@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\LeaderboardScore;
 use App\Models\StudyHistory;
+use App\Models\ProgramEnrollment;
 use App\Models\Tryout;
 use App\Models\UserTryoutAttempt;
 use App\Models\Notification;
@@ -25,19 +26,13 @@ class TryoutController extends Controller
     {
         $filter = $request->get('filter', '');
 
-        $query = Tryout::published()
-            ->forUser($request->user())
-            ->with(['subject', 'gradeLevel', 'attempts' => fn($q) => $q->where('user_id', auth()->id())]);
-
-        if ($filter === 'gratis') {
-            $query->free();
-        } elseif ($filter === 'premium') {
-            $query->premium();
-        }
-
-        $tryouts = $query->get()
-            ->filter(fn (Tryout $tryout) => $tryout->isAccessibleBy($request->user()))
-            ->values();
+        $user = $request->user()->loadMissing('programEnrollments');
+        $tryouts = Tryout::published()
+            ->forUser($user)
+            ->when($filter === 'gratis', fn ($q) => $q->free())
+            ->when($filter === 'premium', fn ($q) => $q->premium())
+            ->with(['subject', 'gradeLevel', 'plan.grades', 'attempts' => fn ($q) => $q->where('user_id', $user->id)])
+            ->get();
 
         // Stats real dari DB
         $totalSoal      = \App\Models\TryoutQuestion::count();
@@ -68,24 +63,19 @@ class TryoutController extends Controller
     // Mulai tryout — buat attempt record
     public function start(Request $request, int $id): View|RedirectResponse
     {
-        $tryout = Tryout::published()->with(['gradeLevel', 'questions.subject', 'questions.passage'])->findOrFail($id);
+        $tryout = Tryout::published()->forUser($request->user())->with(['plan.grades', 'gradeLevel', 'questions.subject', 'questions.passage'])->findOrFail($id);
 
-        // Cek akses kelas dari Master Kelas.
-        if (!$request->user()->canAccessGradeId($tryout->grade_id)) {
-            $gradeName = $tryout->gradeLabel();
-            return redirect()->route('student.tryout.index')
-                ->with('error', 'Tryout ini untuk ' . $gradeName . ', tidak tersedia untuk kelasmu.');
+        $user = $request->user();
+        if (! $tryout->isAccessibleBy($user)) {
+            return redirect($tryout->plan_id ? route('student.program.show', $tryout->plan_id) : route('upgrade.index'))
+                ->with('error', 'Upgrade akses untuk mengerjakan tryout ini.');
         }
 
-        // Cek akses program dan tier (gratis/berbayar) sesuai pengaturan tryout.
-        if (!$tryout->isAccessibleBy($request->user())) {
-            if (($tryout->access_tier ?? 'both') === 'paid' || $tryout->is_premium) {
-                return redirect()->route('upgrade.index')
-                    ->with('error', 'Tryout ini hanya tersedia untuk peserta berbayar pada program terkait.');
-            }
-
-            return redirect()->route('student.program.index')
-                ->with('error', 'Daftar ke program terkait terlebih dahulu untuk membuka tryout ini.');
+        if ($user->isStudent() && ! $user->isCollective() && $tryout->plan_id && ! $tryout->requiresPayment()) {
+            $user->programEnrollments()->firstOrCreate(['plan_id' => $tryout->plan_id], [
+                'status' => ProgramEnrollment::STATUS_FREE,
+                'enrolled_at' => now(),
+            ]);
         }
 
         // Akun kolektif: tiap peserta punya attempt sendiri (per browser).

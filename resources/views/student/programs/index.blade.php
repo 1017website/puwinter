@@ -61,6 +61,7 @@
         <div>
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
                 <h3 style="font-size:16px; font-weight:800; line-height:1.3;">{{ $plan->name }}</h3>
+                @if($plan->is_tryout_only)<span class="badge">Khusus tryout</span>@endif
                 @if($isCollectiveAccount)
                     <span class="badge" style="background:{{ $isPaid ? '#D1FAE5' : '#FEE2E2' }}; color:{{ $isPaid ? '#065F46' : '#991B1B' }}; flex-shrink:0;">
                         {{ $isPaid ? 'Aktif' : 'Berakhir' }}
